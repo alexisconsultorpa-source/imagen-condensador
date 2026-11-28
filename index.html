@@ -322,7 +322,7 @@
           </span>
         </div>
         <h1>Analizador de Auditorías de Imagen</h1>
-        <p>Carga masiva de PDFs condensados, ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
+        <p>Carga masiva de PDFs (Ficha Resumen y condensados), ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
       </div>
       <div class="actions">
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
@@ -332,14 +332,13 @@
 
     <div id="dropZone" class="upload-box">
       <p style="margin-bottom: 12px; font-weight: 600;">
-        Arrastra aquí todos los PDFs condensados del mes o selecciónalos en lote
+        Arrastra aquí todos los PDFs de auditoría del mes o selecciónalos en lote
       </p>
       <label for="pdfInput" class="btn btn-red">Seleccionar PDFs</label>
       <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple />
       <div id="statusText" class="status">Ningún archivo cargado todavía.</div>
     </div>
 
-    <!-- 1. Ranking separado por Con Tienda y Sin Tienda -->
     <section id="rankingSection" class="card hidden">
       <div class="card-header">
         <h2>Ranking de Estaciones (Con Tienda y Sin Tienda)</h2>
@@ -383,7 +382,6 @@
       </div>
     </section>
 
-    <!-- 2. Áreas con más observaciones -->
     <section id="areasSection" class="card card-alert hidden">
       <div class="card-header">
         <h2>Áreas con Más Observaciones</h2>
@@ -404,7 +402,6 @@
       </div>
     </section>
 
-    <!-- 3. Observaciones Consolidadas -->
     <section id="obsSection" class="card card-alert hidden">
       <div class="card-header">
         <h2 id="obsTitle">Observaciones Consolidadas</h2>
@@ -413,7 +410,6 @@
       <ul id="obsList" class="obs-list"></ul>
     </section>
 
-    <!-- 4. Detalle por Estación y Área -->
     <section id="detailSection" class="card hidden">
       <div class="card-header">
         <h2>Detalle por Estación y Categoría</h2>
@@ -465,18 +461,37 @@
       return (str || "").replace(/\s+/g, " ").trim();
     }
 
+    function normalizeMultiline(str) {
+      return (str || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n[ \t]+/g, "\n")
+        .replace(/\n{2,}/g, "\n")
+        .trim();
+    }
+
+    function isNonObservationText(text) {
+      const t = normalizeText(text).toLowerCase();
+      if (!t || t === "—" || t === "-" || t === "n/a") return true;
+      return (
+        /^cumplimiento\s+pleno(?:\s+sin\s+observaciones|\s+en\b.*)?\.?$/i.test(t) ||
+        /^sin\s+observaciones\.?$/i.test(t) ||
+        /^no\s+aplica\.?$/i.test(t)
+      );
+    }
+
     function sanitizeComment(rawComment, categoria = "") {
       let cleaned = normalizeText(rawComment);
       if (!cleaned) return "";
 
-      // Eliminar fragmentos repetitivos de "Otras Áreas Comunes 0/0 0.00" (y variantes con "Comunes" suelto)
+      if (isNonObservationText(cleaned)) return "";
+
       cleaned = cleaned
         .replace(/Otras\s+[ÁA]reas\s+Comunes\s*0\s*\/\s*0\s*0(?:\.0+)?(?:\s+Comunes)?/gi, "")
         .replace(/Otras\s+[ÁA]reas\s+Comunes/gi, "")
         .replace(/^\s*0\s*\/\s*0\s*0(?:\.0+)?\s*/gi, "")
         .trim();
 
-      // Eliminar bloques de resumen numérico de sub-áreas sin observación real (ej: "Área de Surtidores 20/20 100.00", "Letreros y Alrededor Externo 6/6 100.00")
       cleaned = cleaned
         .replace(/[ÁA]rea\s+de\s+Surtidores\s+\d+\s*\/\s*\d+\s+\d+(?:\.\d+)?(?:\s+Surtidores)?/gi, "")
         .replace(/Letreros\s+y\s+Alrededor(?:\s+Externo)?\s+\d+\s*\/\s*\d+\s+\d+(?:\.\d+)?(?:\s+Externo)?/gi, "")
@@ -485,24 +500,14 @@
         .replace(/\s{2,}/g, " ")
         .trim();
 
-      // Si no hay comillas ni dos puntos de hallazgo (es decir, solo quedó texto de encabezado/resumen sin observación real)
-      const hasObservationContent = /["“”:]/.test(cleaned);
-      if (!hasObservationContent) {
-        return "";
-      }
+      if (isNonObservationText(cleaned)) return "";
 
-      if (!cleaned) return "";
-
-      // Si el comentario es solo un marcador vacío tipo "/ 0.00", "/0.00", "/" o "0.00"
       const emptySlashOnly = /^\/\s*(?:0(?:\.0+)?)?$/i;
-      if (emptySlashOnly.test(cleaned)) {
-        return "";
-      }
+      if (emptySlashOnly.test(cleaned)) return "";
 
-      // En Tienda, si empieza con "/ 0.00" o "/0.00" seguido de nada o solo números/ceros
       if (categoria.toLowerCase() === "tienda") {
         cleaned = cleaned.replace(/^\/\s*0(?:\.0+)?\s*/i, "").trim();
-        if (!cleaned || emptySlashOnly.test(cleaned) || /^0(?:\.0+)?$/.test(cleaned)) {
+        if (!cleaned || emptySlashOnly.test(cleaned) || /^0(?:\.0+)?$/.test(cleaned) || isNonObservationText(cleaned)) {
           return "";
         }
       }
@@ -527,10 +532,10 @@
       return tienePuntaje || tieneCom;
     }
 
-    async function extractTextFromPdf(file) {
+    async function extractPdfPagesText(file) {
       const buffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-      const lines = [];
+      const pageLines = [];
 
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
@@ -548,15 +553,152 @@
         const sortedYs = Array.from(rows.keys()).sort((a, b) => b - a);
         for (const y of sortedYs) {
           const row = rows.get(y).sort((a, b) => a.x - b.x);
-          lines.push(row.map((i) => i.text).join(" "));
+          pageLines.push(row.map((i) => i.text).join(" "));
         }
       }
 
-      return normalizeText(lines.join(" "));
+      const multiline = normalizeMultiline(pageLines.join("\n"));
+      const singleline = normalizeText(pageLines.join(" "));
+      return { multiline, singleline, lines: multiline.split("\n") };
     }
 
-    async function parseCondensedPdf(file) {
-      const text = await extractTextFromPdf(file);
+    function extractFieldAfterLabel(lines, labelRegex) {
+      for (let i = 0; i < lines.length; i++) {
+        if (labelRegex.test(lines[i])) {
+          const sameLineMatch = lines[i].match(new RegExp(labelRegex.source + "\\s*:?\\s*(.+)$", "i"));
+          if (sameLineMatch && sameLineMatch[1] && !/^(Estaci[oó]n|Encargado|Cliente|Per[ií]odo|Estado|RESULTADO)/i.test(sameLineMatch[1])) {
+            return normalizeText(sameLineMatch[1]);
+          }
+          if (i + 1 < lines.length) {
+            return normalizeText(lines[i + 1]);
+          }
+        }
+      }
+      return "";
+    }
+
+    function parseFichaResumenPdf(file, extracted) {
+      const { multiline, singleline, lines } = extracted;
+
+      let estacion = extractFieldAfterLabel(lines, /^Estaci[oó]n\s+de\s+Servicio\b/i);
+      if (!estacion) {
+        const footerMatch = singleline.match(/Estaci[oó]n\s+([^\s|]+(?:\s+[^\s|]+)*?)\s*\(([^)]+)\)\s*P[aá]gina\s+\d+/i);
+        if (footerMatch) estacion = normalizeText(footerMatch[1]);
+      }
+      if (!estacion) {
+        estacion = file.name.replace(/^Auditor[ií]a\s+de\s+Imagen\s*-\s*/i, "").replace(/\.pdf$/i, "");
+      }
+
+      let cliente = extractFieldAfterLabel(lines, /^(?:Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i) || "Sin cliente";
+
+      let periodo = extractFieldAfterLabel(lines, /^Per[ií]odo\s+de\s+Auditor[ií]a\b/i);
+      if (!periodo) {
+        const pMatch = singleline.match(/Auditor[ií]a\s+Puma\s+Energy\s*\(([^)]+)\)/i);
+        periodo = pMatch ? normalizeText(pMatch[1]) : "Sin período";
+      }
+
+      let puntajeTotalTexto = "";
+      let porcentajeTotal = 0;
+
+      const totalRowMatch = singleline.match(
+        /TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN\s+(\d+\s*\/\s*\d+)\s+(\d+(?:\.\d+)?)\s*%/i
+      );
+      const globalMatch = singleline.match(
+        /RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A\s+(\d+(?:\.\d+)?)\s*%\s+(\d+\s*\/\s*\d+)/i
+      );
+
+      if (totalRowMatch) {
+        puntajeTotalTexto = normalizeText(totalRowMatch[1]);
+        porcentajeTotal = Number(totalRowMatch[2]);
+      } else if (globalMatch) {
+        porcentajeTotal = Number(globalMatch[1]);
+        puntajeTotalTexto = normalizeText(globalMatch[2]);
+      }
+
+      const fracTotal = parseFraction(puntajeTotalTexto);
+      const obtenidoTotal = fracTotal.obtenido ?? 0;
+      const maximoTotal = fracTotal.maximo ?? 0;
+
+      const startIdx = multiline.search(/DESGLOSE\s+DE\s+RESULTADOS/i);
+      const endIdx = multiline.search(/PLAN\s+DE\s+ACCI[ÓO]N/i);
+      const section = multiline.slice(startIdx !== -1 ? startIdx : 0, endIdx !== -1 ? endIdx : multiline.length);
+
+      const catPositions = [];
+      for (let i = 0; i < KNOWN_CATEGORIES.length; i++) {
+        const catName = KNOWN_CATEGORIES[i];
+        const numPrefix = i + 1;
+        const escapedCat = catName.replace(/\s+/g, "\\s+").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(?:^|\\n)\\s*${numPrefix}\\.\\s*${escapedCat}`, "im");
+        const match = regex.exec(section);
+        if (match && typeof match.index === "number") {
+          catPositions.push({ categoria: catName, index: match.index });
+        }
+      }
+      catPositions.sort((a, b) => a.index - b.index);
+
+      const totalPosMatch = section.match(/TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN/i);
+      const totalPos = totalPosMatch ? totalPosMatch.index : section.length;
+
+      const categorias = catPositions.map((pos, idx) => {
+        const nextPos = idx + 1 < catPositions.length ? catPositions[idx + 1].index : totalPos;
+        const rawBlock = normalizeText(section.slice(pos.index, nextPos));
+
+        const afterCat = rawBlock
+          .replace(/^\d+\.\s*/, "")
+          .replace(new RegExp("^" + pos.categoria.replace(/\s+/g, "\\s+").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "")
+          .trim();
+
+        const scorePctMatch = afterCat.match(/^(\d+\s*\/\s*\d+)\s+(\d+(?:\.\d+)?\s*%|N\/A)\s*(.*)$/i);
+        let puntaje = "—";
+        let porcentaje = 0;
+        let rawObs = "";
+
+        if (scorePctMatch) {
+          puntaje = normalizeText(scorePctMatch[1]);
+          const pctToken = normalizeText(scorePctMatch[2]);
+          porcentaje = /n\/a/i.test(pctToken) ? 0 : Number(pctToken.replace("%", ""));
+          rawObs = normalizeText(scorePctMatch[3]);
+        } else {
+          const fracOnly = afterCat.match(/^(\d+\s*\/\s*\d+)\s*(.*)$/);
+          if (fracOnly) {
+            puntaje = normalizeText(fracOnly[1]);
+            rawObs = normalizeText(fracOnly[2]);
+          } else {
+            rawObs = afterCat;
+          }
+        }
+
+        const comentarios = sanitizeComment(rawObs, pos.categoria);
+
+        return {
+          categoria: pos.categoria,
+          puntaje,
+          porcentaje,
+          comentarios
+        };
+      });
+
+      const tieneTienda = detectTieneTienda(categorias);
+      const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
+
+      return {
+        archivo: file.name,
+        estacion,
+        periodo,
+        cliente,
+        tieneTienda,
+        formato: tieneTienda ? "Con Tienda" : "Sin Tienda",
+        puntajeTotalTexto,
+        obtenidoTotal,
+        maximoTotal,
+        porcentajeTotal,
+        totalObservaciones,
+        categorias
+      };
+    }
+
+    function parseCondensedPdf(file, extracted) {
+      const text = extracted.singleline;
 
       const metaMatch = text.match(
         /Per[ií]odo:\s*([^|]+?)\s*\|\s*Cliente:\s*(.+?)(?=\s+Datos de la Estaci[oó]n|\s+Estaci[oó]n|$)/i
@@ -673,6 +815,18 @@
         totalObservaciones,
         categorias
       };
+    }
+
+    async function parseAuditPdf(file) {
+      const extracted = await extractPdfPagesText(file);
+      const isFichaResumen =
+        /Ficha\s+Resumen\s+de\s+Evaluaci[oó]n/i.test(extracted.singleline) ||
+        /DESGLOSE\s+DE\s+RESULTADOS/i.test(extracted.singleline) ||
+        /Estaci[oó]n\s+de\s+Servicio/i.test(extracted.singleline);
+
+      return isFichaResumen
+        ? parseFichaResumenPdf(file, extracted)
+        : parseCondensedPdf(file, extracted);
     }
 
     function getBadgeClass(pct) {
@@ -825,7 +979,7 @@
 
       const auditorias = [];
       for (const file of files) {
-        const parsed = await parseCondensedPdf(file);
+        const parsed = await parseAuditPdf(file);
         auditorias.push(parsed);
       }
 
