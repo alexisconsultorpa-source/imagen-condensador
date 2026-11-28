@@ -322,7 +322,7 @@
           </span>
         </div>
         <h1>Analizador de Auditorías de Imagen</h1>
-        <p>Carga masiva de PDFs (Ficha Resumen y condensados), ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
+        <p>Carga masiva de PDFs (Resumen Ejecutivo, Ficha Resumen y condensados), ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
       </div>
       <div class="actions">
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
@@ -470,6 +470,7 @@
         .trim();
     }
 
+    // Identifica si una frase es solo cumplimiento/sin hallazgo o "no aplica" (no observación real del auditor)
     function isNonAuditorComment(text) {
       const t = normalizeText(text).toLowerCase();
       if (!t || t === "—" || t === "-" || t === "n/a" || t === "0.00%" || t === "0%") return true;
@@ -477,8 +478,15 @@
       return (
         /^cumplimiento\s+pleno(?:\s+sin\s+observaciones|\s+en\b.*)?\.?$/i.test(t) ||
         /^cumplimiento\s+total\.?$/i.test(t) ||
-        /^sin\s+observaciones\.?$/i.test(t) ||
-        /^no\s+aplica\.?$/i.test(t) ||
+        /^sin\s+observaciones(?:\s+negativas)?\.?$/i.test(t) ||
+        /^(?:fachada\s+general\s+limpia\s+y\s+libre\s+de\s+basura\.?\s*)?sin\s+observaciones(?:\s+negativas)?\.?$/i.test(t) ||
+        /^mid\s+y\s+letrero\s+secundario\s+de\s+precios\s+limpios.*$/i.test(t) ||
+        /^columnas\s+del\s+canopy\s+limpias.*$/i.test(t) ||
+        /^accesos,\s*señalizaci[oó]n\s+vial.*$/i.test(t) ||
+        /^surtidores,\s*pistolas,\s*qrs.*$/i.test(t) ||
+        /^exterior,\s*infraestructura,\s*accesorios,\s*insumos\s+completos.*$/i.test(t) ||
+        /^personal\s+de\s+pista\s+y\s+tienda\s+con\s+uniforme\s+completo.*$/i.test(t) ||
+        /^no\s+aplica\b.*$/i.test(t) ||
         /^(?:-\s*)?(?:0(?:\.0+)?%\s*)?no\s+aplica\s*\/\s*sin\s+tienda\s+evaluada/i.test(t)
       );
     }
@@ -487,10 +495,8 @@
       let cleaned = normalizeText(rawComment);
       if (!cleaned) return "";
 
-      // Cortar si se coló TOTAL AUDITORÍA o secciones posteriores
       cleaned = cleaned.replace(/\bTOTAL\s+AUDITOR[IÍ]A\b[\s\S]*$/i, "").trim();
 
-      // Eliminar fragmentos de numeración de categorías pegadas o marcadores sin hallazgo
       cleaned = cleaned
         .replace(/\b\d+\.\s*(?:0\s*\/\s*0|N\/A|%)\b[\s\S]*$/i, "")
         .replace(/\b(?:5|6|7|8|9|10)\.\s*%/g, " ")
@@ -504,7 +510,6 @@
         .replace(/\s{2,}/g, " ")
         .trim();
 
-      // Limpiar frases de cumplimiento sin hallazgos al inicio o en oraciones aisladas
       const parts = cleaned
         .split(/(?<=\.)\s+/)
         .map((s) => s.trim())
@@ -575,17 +580,15 @@
     function extractFieldAfterLabel(lines, labelRegex) {
       for (let i = 0; i < lines.length; i++) {
         if (labelRegex.test(lines[i])) {
-          const sameLineMatch = lines[i].match(new RegExp(labelRegex.source + "\\s*:?\\s*(.+)$", "i"));
-          if (
-            sameLineMatch &&
-            sameLineMatch[1] &&
-            !/^(Estaci[oó]n|Encargado|Cliente|Per[ií]odo|Estado|RESULTADO)/i.test(sameLineMatch[1])
-          ) {
+          const sameLineMatch = lines[i].match(
+            new RegExp(labelRegex.source + "\\s*:?\\s*(.+?)(?=\\s+(?:Estaci[oó]n|Encargado|Cliente|Per[ií]odo|C[oó]digo|Estado|RESULTADO)|$)", "i")
+          );
+          if (sameLineMatch && sameLineMatch[1]) {
             return normalizeText(sameLineMatch[1]);
           }
           if (i + 1 < lines.length) {
             const nextVal = normalizeText(lines[i + 1]);
-            if (nextVal && !/^(Encargado|Cliente|Per[ií]odo|Estado|RESULTADO)/i.test(nextVal)) {
+            if (nextVal && !/^(Encargado|Cliente|Per[ií]odo|C[oó]digo|Estado|RESULTADO)/i.test(nextVal)) {
               return nextVal;
             }
           }
@@ -596,12 +599,12 @@
 
     function extractResultadoGlobalPct(singleline, multiline) {
       const afterGlobal = singleline.match(
-        /RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A[^0-9]{0,40}(\d+(?:\.\d+)?)\s*%/i
+        /RESULTADO\s+GLOBAL(?:\s+AUDITOR[IÍ]A)?[^0-9]{0,40}(\d+(?:\.\d+)?)\s*%/i
       );
       if (afterGlobal) return Number(afterGlobal[1]);
 
       const beforeGlobal = singleline.match(
-        /(\d+(?:\.\d+)?)\s*%[^0-9a-zA-Z]{0,40}RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A/i
+        /(\d+(?:\.\d+)?)\s*%[^0-9a-zA-Z]{0,40}RESULTADO\s+GLOBAL(?:\s+AUDITOR[IÍ]A)?/i
       );
       if (beforeGlobal) return Number(beforeGlobal[1]);
 
@@ -630,7 +633,7 @@
         extractFieldAfterLabel(lines, /^Estaci[oó]n\b/i);
 
       if (!estacion) {
-        const footerMatch = singleline.match(/Estaci[oó]n\s+([^\s|]+(?:\s+[^\s|]+)*?)\s*\(([^)]+)\)\s*P[aá]gina\s+\d+/i);
+        const footerMatch = singleline.match(/Estaci[oó]n\s+([^\s|]+(?:\s+[^\s|]+)*?)\s*(?:\||$)/i);
         if (footerMatch) estacion = normalizeText(footerMatch[1]);
       }
       if (!estacion) {
@@ -638,21 +641,22 @@
       }
 
       let cliente =
-        extractFieldAfterLabel(lines, /^(?:Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i) || "Sin cliente";
+        extractFieldAfterLabel(lines, /^(?:Cliente\s*\/\s*Encargado|Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i) ||
+        "Sin cliente";
 
       let periodo =
-        extractFieldAfterLabel(lines, /^Per[ií]odo\s+(?:de\s+Auditor[ií]a|Evaluado)\b/i) ||
+        extractFieldAfterLabel(lines, /^Per[ií]odo\s+(?:Evaluado|de\s+Auditor[ií]a)\b/i) ||
         extractFieldAfterLabel(lines, /^Per[ií]odo\b/i);
 
       if (!periodo) {
-        const pMatch = singleline.match(/Auditor[ií]a\s+Puma\s+Energy\s*\(([^)]+)\)/i);
-        periodo = pMatch ? normalizeText(pMatch[1]) : "Sin período";
+        const pMatch = singleline.match(/(?:Nov-Dic|Ene-Feb|Mar-Abr|May-Jun|Jul-Ago|Sep-Oct)\s+\d{4}/i);
+        periodo = pMatch ? normalizeText(pMatch[0]) : "Sin período";
       }
 
       const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
       const fracMatch =
-        singleline.match(/RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A.*?(\d+\s*\/\s*\d+)/i) ||
+        singleline.match(/RESULTADO\s+GLOBAL(?:\s+AUDITOR[IÍ]A)?.*?(\d+\s*\/\s*\d+)/i) ||
         singleline.match(/TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN\s+(\d+\s*\/\s*\d+)/i);
       const puntajeTotalTexto = fracMatch ? normalizeText(fracMatch[1]) : `${porcentajeTotal.toFixed(2)}%`;
 
@@ -660,36 +664,29 @@
       const obtenidoTotal = fracTotal.obtenido ?? porcentajeTotal;
       const maximoTotal = fracTotal.maximo ?? 100;
 
-      const startIdx = multiline.search(/DESGLOSE\s+DE\s+RESULTADOS/i);
-      const endIdx = multiline.search(/PLAN\s+DE\s+ACCI[ÓO]N/i);
+      const startIdx = multiline.search(/(?:RESULTADOS\s+Y\s+COMENTARIOS|DESGLOSE\s+DE\s+RESULTADOS)/i);
+      const endIdx = multiline.search(/(?:S[ÍI]NTESIS\s+DE\s+SEGUIMIENTO|PLAN\s+DE\s+ACCI[ÓO]N)/i);
       const section = multiline.slice(startIdx !== -1 ? startIdx : 0, endIdx !== -1 ? endIdx : multiline.length);
 
-      const catPositions = [];
+      // Buscar cada categoría tolerando saltos de línea entre número, nombre, puntaje y %
+      const catMatches = [];
       for (let i = 0; i < KNOWN_CATEGORIES.length; i++) {
         const catName = KNOWN_CATEGORIES[i];
         const numPrefix = i + 1;
         const escapedCat = catName.replace(/\s+/g, "\\s+").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const regex = new RegExp(`(?:^|\\n)\\s*${numPrefix}\\.\\s*${escapedCat}`, "im");
+        const regex = new RegExp(`(?:^|\\n)\\s*${numPrefix}\\s*[.\\-]?\\s*${escapedCat}`, "im");
         const match = regex.exec(section);
         if (match && typeof match.index === "number") {
-          catPositions.push({ categoria: catName, index: match.index });
+          catMatches.push({ categoria: catName, index: match.index, length: match[0].length });
         }
       }
-      catPositions.sort((a, b) => a.index - b.index);
+      catMatches.sort((a, b) => a.index - b.index);
 
-      const totalPosMatch = section.match(/TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN/i);
-      const totalPos = totalPosMatch ? totalPosMatch.index : section.length;
+      const categorias = catMatches.map((pos, idx) => {
+        const nextPos = idx + 1 < catMatches.length ? catMatches[idx + 1].index : section.length;
+        const rawBlock = normalizeText(section.slice(pos.index + pos.length, nextPos));
 
-      const categorias = catPositions.map((pos, idx) => {
-        const nextPos = idx + 1 < catPositions.length ? catPositions[idx + 1].index : totalPos;
-        const rawBlock = normalizeText(section.slice(pos.index, nextPos));
-
-        const afterCat = rawBlock
-          .replace(/^\d+\.\s*/, "")
-          .replace(new RegExp("^" + pos.categoria.replace(/\s+/g, "\\s+").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "")
-          .trim();
-
-        const scorePctMatch = afterCat.match(/^(\d+\s*\/\s*\d+)\s+(\d+(?:\.\d+)?\s*%|N\/A)\s*(.*)$/i);
+        const scorePctMatch = rawBlock.match(/^(\d+\s*\/\s*\d+)\s+(\d+(?:\.\d+)?\s*%|N\/A)\s*(.*)$/i);
         let puntaje = "—";
         let porcentaje = 0;
         let rawObs = "";
@@ -700,12 +697,12 @@
           porcentaje = /n\/a/i.test(pctToken) ? 0 : Number(pctToken.replace("%", ""));
           rawObs = normalizeText(scorePctMatch[3]);
         } else {
-          const fracOnly = afterCat.match(/^(\d+\s*\/\s*\d+)\s*(.*)$/);
+          const fracOnly = rawBlock.match(/^(\d+\s*\/\s*\d+)\s*(.*)$/);
           if (fracOnly) {
             puntaje = normalizeText(fracOnly[1]);
             rawObs = normalizeText(fracOnly[2]);
           } else {
-            rawObs = afterCat;
+            rawObs = rawBlock;
           }
         }
 
@@ -861,6 +858,8 @@
     async function parseAuditPdf(file) {
       const extracted = await extractPdfPagesText(file);
       const isFichaResumen =
+        /Resumen\s+Ejecutivo\s+y\s+Comentarios/i.test(extracted.singleline) ||
+        /RESULTADOS\s+Y\s+COMENTARIOS\s+DEL\s+AUDITOR/i.test(extracted.singleline) ||
         /Ficha\s+Resumen\s+de\s+Evaluaci[oó]n/i.test(extracted.singleline) ||
         /DESGLOSE\s+DE\s+RESULTADOS/i.test(extracted.singleline) ||
         /Estaci[oó]n\s+de\s+Servicio/i.test(extracted.singleline) ||
