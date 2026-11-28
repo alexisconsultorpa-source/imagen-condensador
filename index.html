@@ -321,8 +321,8 @@
             Puma Energy · Auditoría de Imagen
           </span>
         </div>
-        <h1>Analizador de Auditorías de Imagen</h1>
-        <p>Carga masiva de PDFs (Resumen Ejecutivo, Ficha Resumen y condensados), ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
+        <h1 id="mainTitle">Analizador de Auditorías de Imagen</h1>
+        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
       </div>
       <div class="actions">
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
@@ -341,7 +341,7 @@
 
     <section id="rankingSection" class="card hidden">
       <div class="card-header">
-        <h2>Ranking de Estaciones (Con Tienda y Sin Tienda)</h2>
+        <h2 id="rankingTitle">Ranking de Estaciones (Con Tienda y Sin Tienda)</h2>
         <span id="summaryCount" style="color: var(--muted); font-size: 0.88rem; font-weight: 600;"></span>
       </div>
 
@@ -352,8 +352,6 @@
             <tr>
               <th class="center">#</th>
               <th>Estación</th>
-              <th>Período</th>
-              <th>Cliente</th>
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
@@ -370,8 +368,6 @@
             <tr>
               <th class="center">#</th>
               <th>Estación</th>
-              <th>Período</th>
-              <th>Cliente</th>
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
@@ -440,6 +436,9 @@
     const dropZone = document.getElementById("dropZone");
     const pdfInput = document.getElementById("pdfInput");
     const statusText = document.getElementById("statusText");
+    const mainTitle = document.getElementById("mainTitle");
+    const mainSubtitle = document.getElementById("mainSubtitle");
+    const rankingTitle = document.getElementById("rankingTitle");
     const exportExcelBtn = document.getElementById("exportExcelBtn");
     const exportPdfBtn = document.getElementById("exportPdfBtn");
     const rankingSection = document.getElementById("rankingSection");
@@ -545,6 +544,19 @@
       return Number(tiendaCat.porcentaje) > 0;
     }
 
+    function getGeneralPeriod(auditorias) {
+      const counts = new Map();
+      for (const a of auditorias) {
+        const p = normalizeText(a.periodo);
+        if (!p || /^sin\s+per[ií]odo$/i.test(p)) continue;
+        counts.set(p, (counts.get(p) || 0) + 1);
+      }
+      if (counts.size === 0) return "General";
+      const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+      if (sorted.length === 1) return sorted[0][0];
+      return sorted.map(([p]) => p).join(" / ");
+    }
+
     async function extractPdfPagesText(file) {
       const buffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
@@ -582,7 +594,6 @@
     }
 
     function extractFieldFlexible(lines, singleline, labelRegex) {
-      // 1. Buscar en singleline con separadores o etiquetas cercanas
       const inlineMatch = singleline.match(
         new RegExp(
           labelRegex.source +
@@ -597,7 +608,6 @@
         }
       }
 
-      // 2. Buscar línea por línea: en la misma línea o en las siguientes líneas no-etiqueta
       for (let i = 0; i < lines.length; i++) {
         if (labelRegex.test(lines[i])) {
           const sameLine = normalizeText(lines[i].replace(labelRegex, "")).replace(/^[:|/-]+\s*/, "");
@@ -624,7 +634,6 @@
       );
       if (fromLabel) return fromLabel;
 
-      // Buscar patrones de período en cualquier parte del encabezado o pie de página
       const rangeMatch = singleline.match(
         /\b(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)[a-z]*\s*[-–/]\s*(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)[a-z]*\s+\d{4}\b/i
       );
@@ -680,15 +689,7 @@
         estacion = file.name.replace(/^Auditor[ií]a\s+de\s+Imagen\s*-\s*/i, "").replace(/\.pdf$/i, "");
       }
 
-      let cliente =
-        extractFieldFlexible(
-          lines,
-          singleline,
-          /\b(?:Cliente\s*\/\s*Encargado|Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i
-        ) || "Sin cliente";
-
-      let periodo = extractPeriodoFlexible(lines, singleline);
-
+      const periodo = extractPeriodoFlexible(lines, singleline);
       const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
       const fracMatch =
@@ -758,7 +759,6 @@
         archivo: file.name,
         estacion,
         periodo,
-        cliente,
         tieneTienda,
         formato: tieneTienda ? "Con Tienda" : "Sin Tienda",
         puntajeTotalTexto,
@@ -773,19 +773,10 @@
     function parseCondensedPdf(file, extracted) {
       const text = extracted.singleline;
 
-      const metaMatch = text.match(
-        /Per[ií]odo:\s*([^|]+?)\s*\|\s*Cliente:\s*(.+?)(?=\s+Datos de la Estaci[oó]n|\s+Estaci[oó]n|$)/i
-      );
+      const metaMatch = text.match(/Per[ií]odo:\s*([^|]+?)(?=\s*\||\s+Datos de la Estaci[oó]n|\s+Estaci[oó]n|$)/i);
       const periodo = metaMatch
         ? normalizeText(metaMatch[1])
         : extractPeriodoFlexible(extracted.lines, text);
-      const cliente = metaMatch
-        ? normalizeText(metaMatch[2])
-        : extractFieldFlexible(
-            extracted.lines,
-            text,
-            /\b(?:Cliente\s*\/\s*Encargado|Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i
-          ) || "Sin cliente";
 
       const stationMatch = text.match(
         /Datos de la Estaci[oó]n.*?Total Auditor[ií]a\s+(.+?)\s+(?:Nov-Dic|Ene-Feb|Mar-Abr|May-Jun|Jul-Ago|Sep-Oct|\S+\s+\d{4})\s+(.+?)\s+(\d+\s*\/\s*\d+)\s*\((\d+(?:\.\d+)?)%\)/i
@@ -886,7 +877,6 @@
         archivo: file.name,
         estacion,
         periodo,
-        cliente,
         tieneTienda,
         formato: tieneTienda ? "Con Tienda" : "Sin Tienda",
         puntajeTotalTexto,
@@ -919,7 +909,7 @@
 
     function buildRankingRowsHtml(list) {
       if (!list.length) {
-        return `<tr><td colspan="7" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
+        return `<tr><td colspan="5" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
       }
       return list
         .map(
@@ -927,8 +917,6 @@
           <tr>
             <td class="center"><strong>#${i + 1}</strong></td>
             <td><strong>${r.estacion}</strong></td>
-            <td>${r.periodo}</td>
-            <td>${r.cliente}</td>
             <td class="center">${r.puntajeTotalTexto}</td>
             <td class="num"><span class="badge ${getBadgeClass(r.porcentajeTotal)}">${r.porcentajeTotal.toFixed(2)}%</span></td>
             <td class="center">${r.totalObservaciones}</td>
@@ -980,7 +968,7 @@
         .map(
           (o) => `
           <li class="obs-item">
-            <span class="obs-tag">${o.estacion}</span> · <strong>${o.categoria}</strong> (${o.periodo} · ${o.formato}): ${o.comentario}
+            <span class="obs-tag">${o.estacion}</span> · <strong>${o.categoria}</strong> (${o.formato}): ${o.comentario}
           </li>`
         )
         .join("");
@@ -991,6 +979,11 @@
       const hasData = data.ranking.length > 0;
       exportExcelBtn.disabled = !hasData;
       exportPdfBtn.disabled = !hasData;
+
+      const periodoGeneral = data.periodoGeneral || "General";
+      mainTitle.textContent = `Analizador de Auditorías de Imagen · ${periodoGeneral}`;
+      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, áreas críticas, observaciones y exportación Excel / PDF`;
+      rankingTitle.textContent = `Ranking de Estaciones (${periodoGeneral})`;
 
       rankingSection.classList.remove("hidden");
       areasSection.classList.remove("hidden");
@@ -1018,7 +1011,7 @@
           <div class="station-detail">
             <div class="station-detail-top">
               <div>
-                <strong>${r.estacion}</strong> <span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">${r.formato}</span> — <span style="color: var(--muted);">${r.periodo} | Cliente: ${r.cliente}</span>
+                <strong>${r.estacion}</strong> <span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">${r.formato}</span>
               </div>
               <div>
                 Resultado Global: <strong>${r.porcentajeTotal.toFixed(2)}%</strong> (${r.puntajeTotalTexto})
@@ -1068,6 +1061,8 @@
         auditorias.push(parsed);
       }
 
+      const periodoGeneral = getGeneralPeriod(auditorias);
+
       const ranking = [...auditorias].sort((a, b) => {
         if (b.porcentajeTotal !== a.porcentajeTotal) return b.porcentajeTotal - a.porcentajeTotal;
         if (b.obtenidoTotal !== a.obtenidoTotal) return b.obtenidoTotal - a.obtenidoTotal;
@@ -1087,7 +1082,6 @@
             areaCounts.set(c.categoria, areaCounts.get(c.categoria) + 1);
             observaciones.push({
               estacion: r.estacion,
-              periodo: r.periodo,
               formato: r.formato,
               categoria: c.categoria,
               comentario: c.comentarios
@@ -1100,7 +1094,7 @@
         .map(([categoria, cantidad]) => ({ categoria, cantidad }))
         .sort((a, b) => b.cantidad - a.cantidad || a.categoria.localeCompare(b.categoria));
 
-      renderResults({ auditorias, ranking, observaciones, areasSummary });
+      renderResults({ auditorias, ranking, observaciones, areasSummary, periodoGeneral });
       statusText.textContent = `Listo: ${auditorias.length} reporte(s) unificado(s).`;
     }
 
@@ -1108,13 +1102,13 @@
       if (!lastBatchResult || lastBatchResult.ranking.length === 0) return;
 
       const wb = XLSX.utils.book_new();
+      const periodoGeneral = lastBatchResult.periodoGeneral || "General";
 
       const rankingRows = lastBatchResult.ranking.map((r, idx) => ({
         Posicion: idx + 1,
         Estacion: r.estacion,
         Formato: r.formato,
-        Periodo: r.periodo,
-        Cliente: r.cliente,
+        Periodo: periodoGeneral,
         Puntaje_Total: r.puntajeTotalTexto,
         Porcentaje: Number(r.porcentajeTotal.toFixed(2)),
         Areas_Con_Observaciones: r.totalObservaciones
@@ -1137,12 +1131,11 @@
         .map((o) => ({
           Estacion: o.estacion,
           Formato: o.formato,
-          Periodo: o.periodo,
           Categoria: o.categoria,
           Comentario: o.comentario
         }));
       const wsObs = XLSX.utils.json_to_sheet(
-        obsRows.length ? obsRows : [{ Estacion: "", Formato: "", Periodo: "", Categoria: "", Comentario: "Sin observaciones del auditor" }]
+        obsRows.length ? obsRows : [{ Estacion: "", Formato: "", Categoria: "", Comentario: "Sin observaciones del auditor" }]
       );
       XLSX.utils.book_append_sheet(wb, wsObs, "Observaciones");
 
@@ -1152,8 +1145,6 @@
           detailRows.push({
             Estacion: r.estacion,
             Formato: r.formato,
-            Periodo: r.periodo,
-            Cliente: r.cliente,
             Categoria: c.categoria,
             Puntaje: c.puntaje,
             Porcentaje: Number(c.porcentaje.toFixed(2)),
@@ -1173,6 +1164,7 @@
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
 
+      const periodoGeneral = lastBatchResult.periodoGeneral || "General";
       const conTienda = lastBatchResult.ranking.filter((r) => r.tieneTienda);
       const sinTienda = lastBatchResult.ranking.filter((r) => !r.tieneTienda);
       const validObs = lastBatchResult.observaciones.filter((o) => o.comentario && o.comentario.trim().length > 0);
@@ -1183,15 +1175,15 @@
       doc.rect(0, 8, 595.28, 4, "F");
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(15);
+      doc.setFontSize(14);
       doc.setTextColor(17, 24, 39);
-      doc.text("INFORME CONSOLIDADO DE AUDITORÍA DE IMAGEN", 40, 38);
+      doc.text(`INFORME CONSOLIDADO DE AUDITORÍA DE IMAGEN — ${periodoGeneral.toUpperCase()}`, 40, 38);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
       doc.setTextColor(75, 85, 99);
       doc.text(
-        `Puma Energy · Estaciones: ${lastBatchResult.ranking.length} (Con Tienda: ${conTienda.length} | Sin Tienda: ${sinTienda.length})`,
+        `Puma Energy · Período: ${periodoGeneral} · Estaciones: ${lastBatchResult.ranking.length} (Con Tienda: ${conTienda.length} | Sin Tienda: ${sinTienda.length})`,
         40,
         54
       );
@@ -1203,18 +1195,16 @@
 
       doc.autoTable({
         startY: 84,
-        head: [["#", "Estación", "Período", "Cliente", "Puntaje", "%", "Obs."]],
+        head: [["#", "Estación", "Puntaje", "%", "Obs."]],
         body: conTienda.length
           ? conTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
-              r.periodo,
-              r.cliente,
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
               r.totalObservaciones
             ])
-          : [["—", "Sin estaciones con tienda", "—", "—", "—", "—", "—"]],
+          : [["—", "Sin estaciones con tienda", "—", "—", "—"]],
         styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [17, 24, 39] },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [240, 253, 244] }
@@ -1228,18 +1218,16 @@
 
       doc.autoTable({
         startY: afterConTiendaY + 8,
-        head: [["#", "Estación", "Período", "Cliente", "Puntaje", "%", "Obs."]],
+        head: [["#", "Estación", "Puntaje", "%", "Obs."]],
         body: sinTienda.length
           ? sinTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
-              r.periodo,
-              r.cliente,
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
               r.totalObservaciones
             ])
-          : [["—", "Sin estaciones sin tienda", "—", "—", "—", "—", "—"]],
+          : [["—", "Sin estaciones sin tienda", "—", "—", "—"]],
         styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [17, 24, 39] },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [248, 250, 252] }
