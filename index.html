@@ -39,7 +39,7 @@
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1280px;
       margin: 0 auto;
     }
 
@@ -230,6 +230,12 @@
       text-align: center;
     }
 
+    .obs-cell {
+      max-width: 420px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
     .badge {
       display: inline-block;
       padding: 3px 9px;
@@ -355,6 +361,7 @@
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
+              <th>Observaciones</th>
             </tr>
           </thead>
           <tbody id="rankingConTiendaBody"></tbody>
@@ -371,6 +378,7 @@
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
+              <th>Observaciones</th>
             </tr>
           </thead>
           <tbody id="rankingSinTiendaBody"></tbody>
@@ -553,8 +561,14 @@
       }
       if (counts.size === 0) return "General";
       const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-      if (sorted.length === 1) return sorted[0][0];
-      return sorted.map(([p]) => p).join(" / ");
+      return sorted[0][0];
+    }
+
+    function buildStationObsSummary(categorias) {
+      const items = (categorias || [])
+        .filter((c) => c.comentarios && c.comentarios.trim().length > 0)
+        .map((c) => `${c.categoria}: ${c.comentarios.trim()}`);
+      return items.join(" | ");
     }
 
     async function extractPdfPagesText(file) {
@@ -587,52 +601,69 @@
       return { multiline, singleline, lines: multiline.split("\n") };
     }
 
-    function isFieldLabel(str) {
-      return /^(?:Estaci[oó]n(?:\s+de\s+Servicio)?|Encargado\s*\/\s*Cliente|Cliente\s*\/\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?|C[oó]digo\s+de\s+Visita|Estado\s+General|RESULTADO\s+GLOBAL)\b/i.test(
-        normalizeText(str)
+    function isInvalidStationName(val) {
+      const v = normalizeText(val);
+      if (!v) return true;
+      return (
+        /^(?:Estaci[oó]n(?:\s+de\s+Servicio)?|Encargado\s*\/\s*Cliente|Cliente\s*\/\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?|C[oó]digo\s+de\s+Visita|Estado\s+General|RESULTADO\s+GLOBAL)\b/i.test(v) ||
+        /\bpts\s+obtenidos\b/i.test(v) ||
+        /\bpts\s+totales\b/i.test(v) ||
+        /^\d+\s*\/\s*\d+/.test(v) ||
+        /^\d+(?:\.\d+)?\s*%$/.test(v)
       );
     }
 
-    function extractFieldFlexible(lines, singleline, labelRegex) {
+    function extractStationName(lines, singleline, fileName) {
+      const fallbackFile = fileName
+        .replace(/^Auditor[ií]a\s+de\s+Imagen\s*-\s*/i, "")
+        .replace(/^Informe\s+/i, "")
+        .replace(/\.pdf$/i, "")
+        .trim();
+
+      // 1. Buscar "Estación de Servicio:" o "Estación:" en la misma línea
+      for (const line of lines) {
+        const m = line.match(/\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*(.+)$/i);
+        if (m && m[1]) {
+          const candidate = normalizeText(
+            m[1].split(/\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|\|)\b/i)[0]
+          );
+          if (!isInvalidStationName(candidate)) return candidate;
+        }
+      }
+
+      // 2. Buscar en singleline
       const inlineMatch = singleline.match(
-        new RegExp(
-          labelRegex.source +
-            "\\s*:?\\s*([^\\|\\n]+?)(?=\\s+(?:Estaci[oó]n(?:\\s+de\\s+Servicio)?|Encargado\\s*\\/\\s*Cliente|Cliente\\s*\\/\\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\\s+(?:Evaluado|de\\s+Auditor[ií]a))?|C[oó]digo\\s+de\\s+Visita|Estado\\s+General|RESULTADO\\s+GLOBAL|RESULTADOS\\s+Y\\s+COMENTARIOS|DESGLOSE\\s+DE\\s+RESULTADOS)|$)",
-          "i"
-        )
+        /\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*([^|\n]+?)(?=\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|RESULTADO)\b|\s*\||$)/i
       );
       if (inlineMatch && inlineMatch[1]) {
         const candidate = normalizeText(inlineMatch[1]);
-        if (candidate && !isFieldLabel(candidate)) {
-          return candidate;
-        }
+        if (!isInvalidStationName(candidate)) return candidate;
       }
 
-      for (let i = 0; i < lines.length; i++) {
-        if (labelRegex.test(lines[i])) {
-          const sameLine = normalizeText(lines[i].replace(labelRegex, "")).replace(/^[:|/-]+\s*/, "");
-          if (sameLine && !isFieldLabel(sameLine)) {
-            return sameLine;
-          }
-          for (let j = i + 1; j <= Math.min(lines.length - 1, i + 3); j++) {
-            const nextVal = normalizeText(lines[j]);
-            if (!nextVal) continue;
-            if (isFieldLabel(nextVal)) break;
-            return nextVal;
-          }
-        }
+      // 3. Buscar en pie de página: "| Estación Nombre" o "Estación Nombre Página"
+      const footerMatch = singleline.match(
+        /\|\s*Estaci[oó]n\s+(.+?)(?=\s+P[aá]gina\s+\d+|\s*$)/i
+      );
+      if (footerMatch && footerMatch[1]) {
+        const candidate = normalizeText(footerMatch[1]);
+        if (!isInvalidStationName(candidate)) return candidate;
       }
 
-      return "";
+      return fallbackFile;
     }
 
     function extractPeriodoFlexible(lines, singleline) {
-      const fromLabel = extractFieldFlexible(
-        lines,
-        singleline,
-        /\bPer[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?\b/i
-      );
-      if (fromLabel) return fromLabel;
+      for (const line of lines) {
+        const m = line.match(/\bPer[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?\s*:?\s*(.+)$/i);
+        if (m && m[1]) {
+          const candidate = normalizeText(
+            m[1].split(/\s+(?:C[oó]digo\s+de\s+Visita|Cliente|Encargado|Estaci[oó]n|\|)\b/i)[0]
+          );
+          if (candidate && !/^(?:C[oó]digo|Cliente|Encargado|Estaci[oó]n)/i.test(candidate)) {
+            return candidate;
+          }
+        }
+      }
 
       const rangeMatch = singleline.match(
         /\b(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)[a-z]*\s*[-–/]\s*(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)[a-z]*\s+\d{4}\b/i
@@ -678,17 +709,7 @@
     function parseFichaResumenPdf(file, extracted) {
       const { multiline, singleline, lines } = extracted;
 
-      let estacion =
-        extractFieldFlexible(lines, singleline, /\bEstaci[oó]n(?:\s+de\s+Servicio)?\b/i);
-
-      if (!estacion) {
-        const footerMatch = singleline.match(/Estaci[oó]n\s+([^\s|]+(?:\s+[^\s|]+)*?)\s*(?:\||$)/i);
-        if (footerMatch) estacion = normalizeText(footerMatch[1]);
-      }
-      if (!estacion) {
-        estacion = file.name.replace(/^Auditor[ií]a\s+de\s+Imagen\s*-\s*/i, "").replace(/\.pdf$/i, "");
-      }
-
+      const estacion = extractStationName(lines, singleline, file.name);
       const periodo = extractPeriodoFlexible(lines, singleline);
       const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
@@ -754,6 +775,7 @@
 
       const tieneTienda = detectTieneTienda(categorias);
       const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
+      const observacionesResumen = buildStationObsSummary(categorias);
 
       return {
         archivo: file.name,
@@ -766,6 +788,7 @@
         maximoTotal,
         porcentajeTotal,
         totalObservaciones,
+        observacionesResumen,
         categorias
       };
     }
@@ -799,7 +822,7 @@
         const altEst = text.match(/PUMA ENERGY\s+(.+?)\s+Per[ií]odo:/i);
         estacion = altEst
           ? normalizeText(altEst[1])
-          : file.name.replace(/^Informe\s+/i, "").replace(/\.pdf$/i, "");
+          : extractStationName(extracted.lines, text, file.name);
 
         const altTotal = text.match(/Total Auditor[ií]a\s+(\d+\s*\/\s*\d+)\s+(\d+(?:\.\d+)?)/i);
         if (altTotal) {
@@ -809,6 +832,10 @@
           maximoTotal = frac.maximo ?? 0;
           porcentajeTotal = Number(altTotal[2]);
         }
+      }
+
+      if (isInvalidStationName(estacion)) {
+        estacion = extractStationName(extracted.lines, text, file.name);
       }
 
       const startIdx = text.search(/Resumen por Categor[ií]a/i);
@@ -872,6 +899,7 @@
 
       const tieneTienda = detectTieneTienda(categorias);
       const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
+      const observacionesResumen = buildStationObsSummary(categorias);
 
       return {
         archivo: file.name,
@@ -884,6 +912,7 @@
         maximoTotal,
         porcentajeTotal,
         totalObservaciones,
+        observacionesResumen,
         categorias
       };
     }
@@ -909,7 +938,7 @@
 
     function buildRankingRowsHtml(list) {
       if (!list.length) {
-        return `<tr><td colspan="5" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
+        return `<tr><td colspan="6" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
       }
       return list
         .map(
@@ -920,6 +949,7 @@
             <td class="center">${r.puntajeTotalTexto}</td>
             <td class="num"><span class="badge ${getBadgeClass(r.porcentajeTotal)}">${r.porcentajeTotal.toFixed(2)}%</span></td>
             <td class="center">${r.totalObservaciones}</td>
+            <td class="obs-cell">${r.observacionesResumen || "<span style='color: var(--muted);'>—</span>"}</td>
           </tr>`
         )
         .join("");
@@ -1111,7 +1141,8 @@
         Periodo: periodoGeneral,
         Puntaje_Total: r.puntajeTotalTexto,
         Porcentaje: Number(r.porcentajeTotal.toFixed(2)),
-        Areas_Con_Observaciones: r.totalObservaciones
+        Areas_Con_Observaciones: r.totalObservaciones,
+        Observaciones: r.observacionesResumen || ""
       }));
       const wsRanking = XLSX.utils.json_to_sheet(rankingRows);
       XLSX.utils.book_append_sheet(wb, wsRanking, "Ranking");
@@ -1195,17 +1226,19 @@
 
       doc.autoTable({
         startY: 84,
-        head: [["#", "Estación", "Puntaje", "%", "Obs."]],
+        head: [["#", "Estación", "Puntaje", "%", "Obs.", "Observaciones"]],
         body: conTienda.length
           ? conTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
-              r.totalObservaciones
+              r.totalObservaciones,
+              r.observacionesResumen || "—"
             ])
-          : [["—", "Sin estaciones con tienda", "—", "—", "—"]],
-        styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [17, 24, 39] },
+          : [["—", "Sin estaciones con tienda", "—", "—", "—", "—"]],
+        styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
+        columnStyles: { 5: { cellWidth: 195 } },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [240, 253, 244] }
       });
@@ -1218,17 +1251,19 @@
 
       doc.autoTable({
         startY: afterConTiendaY + 8,
-        head: [["#", "Estación", "Puntaje", "%", "Obs."]],
+        head: [["#", "Estación", "Puntaje", "%", "Obs.", "Observaciones"]],
         body: sinTienda.length
           ? sinTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
-              r.totalObservaciones
+              r.totalObservaciones,
+              r.observacionesResumen || "—"
             ])
-          : [["—", "Sin estaciones sin tienda", "—", "—", "—"]],
-        styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [17, 24, 39] },
+          : [["—", "Sin estaciones sin tienda", "—", "—", "—", "—"]],
+        styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
+        columnStyles: { 5: { cellWidth: 195 } },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [248, 250, 252] }
       });
