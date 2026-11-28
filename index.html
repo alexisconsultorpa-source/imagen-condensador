@@ -470,7 +470,6 @@
         .trim();
     }
 
-    // Identifica si una frase es solo cumplimiento/sin hallazgo o "no aplica" (no observación real del auditor)
     function isNonAuditorComment(text) {
       const t = normalizeText(text).toLowerCase();
       if (!t || t === "—" || t === "-" || t === "n/a" || t === "0.00%" || t === "0%") return true;
@@ -538,7 +537,6 @@
       return { obtenido: Number(m[1]), maximo: Number(m[2]) };
     }
 
-    // Estaciones con tienda son solo las que tienen porcentaje > 0% en la categoría Tienda
     function detectTieneTienda(categorias) {
       const tiendaCat = categorias.find(
         (c) => c.categoria.toLowerCase() === "tienda"
@@ -577,24 +575,67 @@
       return { multiline, singleline, lines: multiline.split("\n") };
     }
 
-    function extractFieldAfterLabel(lines, labelRegex) {
+    function isFieldLabel(str) {
+      return /^(?:Estaci[oó]n(?:\s+de\s+Servicio)?|Encargado\s*\/\s*Cliente|Cliente\s*\/\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?|C[oó]digo\s+de\s+Visita|Estado\s+General|RESULTADO\s+GLOBAL)\b/i.test(
+        normalizeText(str)
+      );
+    }
+
+    function extractFieldFlexible(lines, singleline, labelRegex) {
+      // 1. Buscar en singleline con separadores o etiquetas cercanas
+      const inlineMatch = singleline.match(
+        new RegExp(
+          labelRegex.source +
+            "\\s*:?\\s*([^\\|\\n]+?)(?=\\s+(?:Estaci[oó]n(?:\\s+de\\s+Servicio)?|Encargado\\s*\\/\\s*Cliente|Cliente\\s*\\/\\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\\s+(?:Evaluado|de\\s+Auditor[ií]a))?|C[oó]digo\\s+de\\s+Visita|Estado\\s+General|RESULTADO\\s+GLOBAL|RESULTADOS\\s+Y\\s+COMENTARIOS|DESGLOSE\\s+DE\\s+RESULTADOS)|$)",
+          "i"
+        )
+      );
+      if (inlineMatch && inlineMatch[1]) {
+        const candidate = normalizeText(inlineMatch[1]);
+        if (candidate && !isFieldLabel(candidate)) {
+          return candidate;
+        }
+      }
+
+      // 2. Buscar línea por línea: en la misma línea o en las siguientes líneas no-etiqueta
       for (let i = 0; i < lines.length; i++) {
         if (labelRegex.test(lines[i])) {
-          const sameLineMatch = lines[i].match(
-            new RegExp(labelRegex.source + "\\s*:?\\s*(.+?)(?=\\s+(?:Estaci[oó]n|Encargado|Cliente|Per[ií]odo|C[oó]digo|Estado|RESULTADO)|$)", "i")
-          );
-          if (sameLineMatch && sameLineMatch[1]) {
-            return normalizeText(sameLineMatch[1]);
+          const sameLine = normalizeText(lines[i].replace(labelRegex, "")).replace(/^[:|/-]+\s*/, "");
+          if (sameLine && !isFieldLabel(sameLine)) {
+            return sameLine;
           }
-          if (i + 1 < lines.length) {
-            const nextVal = normalizeText(lines[i + 1]);
-            if (nextVal && !/^(Encargado|Cliente|Per[ií]odo|C[oó]digo|Estado|RESULTADO)/i.test(nextVal)) {
-              return nextVal;
-            }
+          for (let j = i + 1; j <= Math.min(lines.length - 1, i + 3); j++) {
+            const nextVal = normalizeText(lines[j]);
+            if (!nextVal) continue;
+            if (isFieldLabel(nextVal)) break;
+            return nextVal;
           }
         }
       }
+
       return "";
+    }
+
+    function extractPeriodoFlexible(lines, singleline) {
+      const fromLabel = extractFieldFlexible(
+        lines,
+        singleline,
+        /\bPer[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?\b/i
+      );
+      if (fromLabel) return fromLabel;
+
+      // Buscar patrones de período en cualquier parte del encabezado o pie de página
+      const rangeMatch = singleline.match(
+        /\b(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)[a-z]*\s*[-–/]\s*(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)[a-z]*\s+\d{4}\b/i
+      );
+      if (rangeMatch) return normalizeText(rangeMatch[0]);
+
+      const singleMonthYear = singleline.match(
+        /\b(?:Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre)\s+\d{4}\b/i
+      );
+      if (singleMonthYear) return normalizeText(singleMonthYear[0]);
+
+      return "Sin período";
     }
 
     function extractResultadoGlobalPct(singleline, multiline) {
@@ -629,8 +670,7 @@
       const { multiline, singleline, lines } = extracted;
 
       let estacion =
-        extractFieldAfterLabel(lines, /^Estaci[oó]n\s+de\s+Servicio\b/i) ||
-        extractFieldAfterLabel(lines, /^Estaci[oó]n\b/i);
+        extractFieldFlexible(lines, singleline, /\bEstaci[oó]n(?:\s+de\s+Servicio)?\b/i);
 
       if (!estacion) {
         const footerMatch = singleline.match(/Estaci[oó]n\s+([^\s|]+(?:\s+[^\s|]+)*?)\s*(?:\||$)/i);
@@ -641,17 +681,13 @@
       }
 
       let cliente =
-        extractFieldAfterLabel(lines, /^(?:Cliente\s*\/\s*Encargado|Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i) ||
-        "Sin cliente";
+        extractFieldFlexible(
+          lines,
+          singleline,
+          /\b(?:Cliente\s*\/\s*Encargado|Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i
+        ) || "Sin cliente";
 
-      let periodo =
-        extractFieldAfterLabel(lines, /^Per[ií]odo\s+(?:Evaluado|de\s+Auditor[ií]a)\b/i) ||
-        extractFieldAfterLabel(lines, /^Per[ií]odo\b/i);
-
-      if (!periodo) {
-        const pMatch = singleline.match(/(?:Nov-Dic|Ene-Feb|Mar-Abr|May-Jun|Jul-Ago|Sep-Oct)\s+\d{4}/i);
-        periodo = pMatch ? normalizeText(pMatch[0]) : "Sin período";
-      }
+      let periodo = extractPeriodoFlexible(lines, singleline);
 
       const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
@@ -668,7 +704,6 @@
       const endIdx = multiline.search(/(?:S[ÍI]NTESIS\s+DE\s+SEGUIMIENTO|PLAN\s+DE\s+ACCI[ÓO]N)/i);
       const section = multiline.slice(startIdx !== -1 ? startIdx : 0, endIdx !== -1 ? endIdx : multiline.length);
 
-      // Buscar cada categoría tolerando saltos de línea entre número, nombre, puntaje y %
       const catMatches = [];
       for (let i = 0; i < KNOWN_CATEGORIES.length; i++) {
         const catName = KNOWN_CATEGORIES[i];
@@ -741,8 +776,16 @@
       const metaMatch = text.match(
         /Per[ií]odo:\s*([^|]+?)\s*\|\s*Cliente:\s*(.+?)(?=\s+Datos de la Estaci[oó]n|\s+Estaci[oó]n|$)/i
       );
-      const periodo = metaMatch ? normalizeText(metaMatch[1]) : "Sin período";
-      const cliente = metaMatch ? normalizeText(metaMatch[2]) : "Sin cliente";
+      const periodo = metaMatch
+        ? normalizeText(metaMatch[1])
+        : extractPeriodoFlexible(extracted.lines, text);
+      const cliente = metaMatch
+        ? normalizeText(metaMatch[2])
+        : extractFieldFlexible(
+            extracted.lines,
+            text,
+            /\b(?:Cliente\s*\/\s*Encargado|Encargado\s*\/\s*Cliente|Cliente|Encargado)\b/i
+          ) || "Sin cliente";
 
       const stationMatch = text.match(
         /Datos de la Estaci[oó]n.*?Total Auditor[ií]a\s+(.+?)\s+(?:Nov-Dic|Ene-Feb|Mar-Abr|May-Jun|Jul-Ago|Sep-Oct|\S+\s+\d{4})\s+(.+?)\s+(\d+\s*\/\s*\d+)\s*\((\d+(?:\.\d+)?)%\)/i
