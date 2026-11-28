@@ -521,7 +521,6 @@
       return { obtenido: Number(m[1]), maximo: Number(m[2]) };
     }
 
-    // Estaciones con tienda son solo las que tienen porcentaje > 0% en la categoría Tienda
     function detectTieneTienda(categorias) {
       const tiendaCat = categorias.find(
         (c) => c.categoria.toLowerCase() === "tienda"
@@ -575,6 +574,37 @@
       return "";
     }
 
+    function extractResultadoGlobalPct(singleline, multiline) {
+      // Buscar porcentaje cerca de "RESULTADO GLOBAL AUDITORÍA" (antes o después)
+      const afterGlobal = singleline.match(
+        /RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A[^0-9]{0,40}(\d+(?:\.\d+)?)\s*%/i
+      );
+      if (afterGlobal) return Number(afterGlobal[1]);
+
+      const beforeGlobal = singleline.match(
+        /(\d+(?:\.\d+)?)\s*%[^0-9a-zA-Z]{0,40}RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A/i
+      );
+      if (beforeGlobal) return Number(beforeGlobal[1]);
+
+      // Buscar dentro del bloque de líneas alrededor de "RESULTADO GLOBAL"
+      const lines = multiline.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        if (/RESULTADO\s+GLOBAL/i.test(lines[i])) {
+          const windowText = lines.slice(Math.max(0, i - 2), Math.min(lines.length, i + 3)).join(" ");
+          const pctMatch = windowText.match(/(\d+(?:\.\d+)?)\s*%/);
+          if (pctMatch) return Number(pctMatch[1]);
+        }
+      }
+
+      // Respaldo: porcentaje en fila TOTAL AUDITORÍA DE IMAGEN
+      const totalRowPct = singleline.match(
+        /TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN.*?(\d+(?:\.\d+)?)\s*%/i
+      );
+      if (totalRowPct) return Number(totalRowPct[1]);
+
+      return 0;
+    }
+
     function parseFichaResumenPdf(file, extracted) {
       const { multiline, singleline, lines } = extracted;
 
@@ -595,28 +625,14 @@
         periodo = pMatch ? normalizeText(pMatch[1]) : "Sin período";
       }
 
-      // El puntaje total es el porcentaje donde dice "RESULTADO GLOBAL AUDITORÍA"
-      let puntajeTotalTexto = "";
-      let porcentajeTotal = 0;
+      const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
-      const globalBlockMatch = singleline.match(
-        /RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A\s+(\d+(?:\.\d+)?)\s*%\s*(?:(\d+\s*\/\s*\d+))?/i
+      const fracMatch = singleline.match(
+        /RESULTADO\s+GLOBAL\s+AUDITOR[IÍ]A.*?(\d+\s*\/\s*\d+)/i
+      ) || singleline.match(
+        /TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN\s+(\d+\s*\/\s*\d+)/i
       );
-      const totalRowMatch = singleline.match(
-        /TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN\s+(\d+\s*\/\s*\d+)\s+(\d+(?:\.\d+)?)\s*%/i
-      );
-
-      if (globalBlockMatch) {
-        porcentajeTotal = Number(globalBlockMatch[1]);
-        puntajeTotalTexto = globalBlockMatch[2]
-          ? normalizeText(globalBlockMatch[2])
-          : totalRowMatch
-            ? normalizeText(totalRowMatch[1])
-            : `${porcentajeTotal.toFixed(2)}%`;
-      } else if (totalRowMatch) {
-        puntajeTotalTexto = normalizeText(totalRowMatch[1]);
-        porcentajeTotal = Number(totalRowMatch[2]);
-      }
+      const puntajeTotalTexto = fracMatch ? normalizeText(fracMatch[1]) : `${porcentajeTotal.toFixed(2)}%`;
 
       const fracTotal = parseFraction(puntajeTotalTexto);
       const obtenidoTotal = fracTotal.obtenido ?? porcentajeTotal;
