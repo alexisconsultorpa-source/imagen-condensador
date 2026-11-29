@@ -275,42 +275,6 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .obs-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .obs-item {
-      background: #ffffff;
-      border: 1px solid #fecaca;
-      border-left: 4px solid var(--red);
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-    }
-
-    .obs-tag {
-      color: var(--red-dark);
-      font-weight: 700;
-    }
-
-    .filter-input {
-      background: #ffffff;
-      color: var(--text);
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
-      min-width: 250px;
-    }
-
-    .filter-input:focus {
-      outline: none;
-      border-color: var(--green);
-    }
-
     .hidden {
       display: none;
     }
@@ -328,7 +292,7 @@
           </span>
         </div>
         <h1 id="mainTitle">Analizador de Auditorías de Imagen</h1>
-        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, áreas críticas, observaciones y exportación Excel / PDF</p>
+        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, áreas críticas y exportación Excel / PDF</p>
       </div>
       <div class="actions">
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
@@ -406,14 +370,6 @@
       </div>
     </section>
 
-    <section id="obsSection" class="card card-alert hidden">
-      <div class="card-header">
-        <h2 id="obsTitle">Observaciones Consolidadas</h2>
-        <input id="obsFilter" type="text" class="filter-input" placeholder="Filtrar por estación, área o comentario..." />
-      </div>
-      <ul id="obsList" class="obs-list"></ul>
-    </section>
-
     <section id="detailSection" class="card hidden">
       <div class="card-header">
         <h2>Detalle por Estación y Categoría</h2>
@@ -457,10 +413,6 @@
     const areasSection = document.getElementById("areasSection");
     const areasBody = document.getElementById("areasBody");
     const summaryCount = document.getElementById("summaryCount");
-    const obsSection = document.getElementById("obsSection");
-    const obsTitle = document.getElementById("obsTitle");
-    const obsList = document.getElementById("obsList");
-    const obsFilter = document.getElementById("obsFilter");
     const detailSection = document.getElementById("detailSection");
     const detailsContainer = document.getElementById("detailsContainer");
 
@@ -620,7 +572,6 @@
         .replace(/\.pdf$/i, "")
         .trim();
 
-      // 1. Buscar "Estación de Servicio:" o "Estación:" en la misma línea
       for (const line of lines) {
         const m = line.match(/\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*(.+)$/i);
         if (m && m[1]) {
@@ -631,7 +582,6 @@
         }
       }
 
-      // 2. Buscar en singleline
       const inlineMatch = singleline.match(
         /\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*([^|\n]+?)(?=\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|RESULTADO)\b|\s*\||$)/i
       );
@@ -640,7 +590,6 @@
         if (!isInvalidStationName(candidate)) return candidate;
       }
 
-      // 3. Buscar en pie de página: "| Estación Nombre" o "Estación Nombre Página"
       const footerMatch = singleline.match(
         /\|\s*Estaci[oó]n\s+(.+?)(?=\s+P[aá]gina\s+\d+|\s*$)/i
       );
@@ -976,34 +925,6 @@
         .join("");
     }
 
-    function renderObservations(observations, filterText = "") {
-      const validObs = observations.filter((o) => o.comentario && o.comentario.trim().length > 0);
-      const q = filterText.trim().toLowerCase();
-      const filtered = q
-        ? validObs.filter(
-            (o) =>
-              o.estacion.toLowerCase().includes(q) ||
-              o.categoria.toLowerCase().includes(q) ||
-              o.comentario.toLowerCase().includes(q)
-          )
-        : validObs;
-
-      obsTitle.textContent = `Observaciones Consolidadas (${filtered.length})`;
-      if (filtered.length === 0) {
-        obsList.innerHTML = `<li style="color: var(--muted);">No hay observaciones registradas por el auditor.</li>`;
-        return;
-      }
-
-      obsList.innerHTML = filtered
-        .map(
-          (o) => `
-          <li class="obs-item">
-            <span class="obs-tag">${o.estacion}</span> · <strong>${o.categoria}</strong> (${o.formato}): ${o.comentario}
-          </li>`
-        )
-        .join("");
-    }
-
     function renderResults(data) {
       lastBatchResult = data;
       const hasData = data.ranking.length > 0;
@@ -1012,12 +933,11 @@
 
       const periodoGeneral = data.periodoGeneral || "General";
       mainTitle.textContent = `Analizador de Auditorías de Imagen · ${periodoGeneral}`;
-      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, áreas críticas, observaciones y exportación Excel / PDF`;
+      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, áreas críticas y exportación Excel / PDF`;
       rankingTitle.textContent = `Ranking de Estaciones (${periodoGeneral})`;
 
       rankingSection.classList.remove("hidden");
       areasSection.classList.remove("hidden");
-      obsSection.classList.remove("hidden");
       detailSection.classList.remove("hidden");
 
       const conTienda = data.ranking.filter((r) => r.tieneTienda);
@@ -1031,9 +951,6 @@
       rankingSinTiendaBody.innerHTML = buildRankingRowsHtml(sinTienda);
 
       renderAreasSummary(data.areasSummary);
-
-      obsFilter.value = "";
-      renderObservations(data.observaciones, "");
 
       detailsContainer.innerHTML = data.ranking
         .map(
@@ -1099,7 +1016,7 @@
         return a.totalObservaciones - b.totalObservaciones;
       });
 
-      const observaciones = [];
+      let totalObsCount = 0;
       const areaCounts = new Map();
       for (const cat of KNOWN_CATEGORIES) {
         areaCounts.set(cat, 0);
@@ -1110,12 +1027,7 @@
           if (!areaCounts.has(c.categoria)) areaCounts.set(c.categoria, 0);
           if (c.comentarios && c.comentarios.trim().length > 0) {
             areaCounts.set(c.categoria, areaCounts.get(c.categoria) + 1);
-            observaciones.push({
-              estacion: r.estacion,
-              formato: r.formato,
-              categoria: c.categoria,
-              comentario: c.comentarios
-            });
+            totalObsCount++;
           }
         }
       }
@@ -1124,7 +1036,7 @@
         .map(([categoria, cantidad]) => ({ categoria, cantidad }))
         .sort((a, b) => b.cantidad - a.cantidad || a.categoria.localeCompare(b.categoria));
 
-      renderResults({ auditorias, ranking, observaciones, areasSummary, periodoGeneral });
+      renderResults({ auditorias, ranking, totalObsCount, areasSummary, periodoGeneral });
       statusText.textContent = `Listo: ${auditorias.length} reporte(s) unificado(s).`;
     }
 
@@ -1147,7 +1059,7 @@
       const wsRanking = XLSX.utils.json_to_sheet(rankingRows);
       XLSX.utils.book_append_sheet(wb, wsRanking, "Ranking");
 
-      const totalObs = lastBatchResult.observaciones.length || 1;
+      const totalObs = lastBatchResult.totalObsCount || 1;
       const areasRows = lastBatchResult.areasSummary.map((a, idx) => ({
         Prioridad: idx + 1,
         Area_Categoria: a.categoria,
@@ -1156,19 +1068,6 @@
       }));
       const wsAreas = XLSX.utils.json_to_sheet(areasRows);
       XLSX.utils.book_append_sheet(wb, wsAreas, "Areas_Observaciones");
-
-      const obsRows = lastBatchResult.observaciones
-        .filter((o) => o.comentario && o.comentario.trim().length > 0)
-        .map((o) => ({
-          Estacion: o.estacion,
-          Formato: o.formato,
-          Categoria: o.categoria,
-          Comentario: o.comentario
-        }));
-      const wsObs = XLSX.utils.json_to_sheet(
-        obsRows.length ? obsRows : [{ Estacion: "", Formato: "", Categoria: "", Comentario: "Sin observaciones del auditor" }]
-      );
-      XLSX.utils.book_append_sheet(wb, wsObs, "Observaciones");
 
       const detailRows = [];
       for (const r of lastBatchResult.ranking) {
@@ -1198,7 +1097,6 @@
       const periodoGeneral = lastBatchResult.periodoGeneral || "General";
       const conTienda = lastBatchResult.ranking.filter((r) => r.tieneTienda);
       const sinTienda = lastBatchResult.ranking.filter((r) => !r.tieneTienda);
-      const validObs = lastBatchResult.observaciones.filter((o) => o.comentario && o.comentario.trim().length > 0);
 
       doc.setFillColor(220, 38, 38);
       doc.rect(0, 0, 595.28, 8, "F");
@@ -1269,7 +1167,7 @@
       });
 
       const afterSinTiendaY = (doc.lastAutoTable?.finalY || 180) + 20;
-      const totalObs = validObs.length || 1;
+      const totalObs = lastBatchResult.totalObsCount || 1;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11.5);
       doc.setTextColor(153, 27, 27);
@@ -1285,27 +1183,6 @@
           `${((a.cantidad / totalObs) * 100).toFixed(1)}%`
         ]),
         styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [17, 24, 39] },
-        headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: "bold" },
-        alternateRowStyles: { fillColor: [254, 242, 242] }
-      });
-
-      doc.addPage();
-
-      doc.setFillColor(220, 38, 38);
-      doc.rect(0, 0, 595.28, 6, "F");
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(13);
-      doc.setTextColor(153, 27, 27);
-      doc.text(`Observaciones Consolidadas (${validObs.length})`, 40, 34);
-
-      doc.autoTable({
-        startY: 44,
-        head: [["Estación", "Formato", "Categoría", "Comentario"]],
-        body: validObs.length
-          ? validObs.map((o) => [o.estacion, o.formato, o.categoria, o.comentario])
-          : [["—", "—", "—", "Sin observaciones registradas por el auditor"]],
-        styles: { fontSize: 8.5, cellPadding: 5, textColor: [17, 24, 39] },
         headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [254, 242, 242] }
       });
@@ -1328,11 +1205,6 @@
       e.preventDefault();
       dropZone.classList.remove("dragover");
       handleFiles(e.dataTransfer.files);
-    });
-
-    obsFilter.addEventListener("input", (e) => {
-      if (!lastBatchResult) return;
-      renderObservations(lastBatchResult.observaciones, e.target.value);
     });
 
     exportExcelBtn.addEventListener("click", exportExcel);
