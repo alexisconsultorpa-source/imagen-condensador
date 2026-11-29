@@ -163,10 +163,6 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
 
-    .card.card-alert {
-      border-top-color: var(--red);
-    }
-
     .card-header {
       display: flex;
       flex-wrap: wrap;
@@ -292,7 +288,7 @@
           </span>
         </div>
         <h1 id="mainTitle">Analizador de Auditorías de Imagen</h1>
-        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, TM asignado, áreas críticas y exportación Excel / PDF</p>
+        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, TM asignado y exportación Excel / PDF</p>
       </div>
       <div class="actions">
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
@@ -348,26 +344,6 @@
             </tr>
           </thead>
           <tbody id="rankingSinTiendaBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="areasSection" class="card card-alert hidden">
-      <div class="card-header">
-        <h2>Áreas con Más Observaciones</h2>
-        <span style="color: var(--muted); font-size: 0.88rem; font-weight: 600;">Ordenado de mayor a menor incidencia</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="center">Prioridad</th>
-              <th>Área / Categoría</th>
-              <th class="center">Observaciones</th>
-              <th class="num">% del Total</th>
-            </tr>
-          </thead>
-          <tbody id="areasBody"></tbody>
         </table>
       </div>
     </section>
@@ -517,8 +493,6 @@
     const rankingSinTiendaBody = document.getElementById("rankingSinTiendaBody");
     const conTiendaCount = document.getElementById("conTiendaCount");
     const sinTiendaCount = document.getElementById("sinTiendaCount");
-    const areasSection = document.getElementById("areasSection");
-    const areasBody = document.getElementById("areasBody");
     const summaryCount = document.getElementById("summaryCount");
     const detailSection = document.getElementById("detailSection");
     const detailsContainer = document.getElementById("detailsContainer");
@@ -1039,27 +1013,6 @@
         .join("");
     }
 
-    function renderAreasSummary(areasSummary) {
-      const totalObs = areasSummary.reduce((acc, item) => acc + item.cantidad, 0);
-      if (totalObs === 0) {
-        areasBody.innerHTML = `<tr><td colspan="4" class="center" style="color: var(--muted);">No se registraron observaciones en ninguna categoría.</td></tr>`;
-        return;
-      }
-      areasBody.innerHTML = areasSummary
-        .map((a, idx) => {
-          const pct = ((a.cantidad / totalObs) * 100).toFixed(1);
-          const badgeCls = a.cantidad > 0 ? "badge-warn" : "badge-ok";
-          return `
-            <tr>
-              <td class="center"><strong>#${idx + 1}</strong></td>
-              <td><strong>${a.categoria}</strong></td>
-              <td class="center"><span class="badge ${badgeCls}">${a.cantidad}</span></td>
-              <td class="num">${pct}%</td>
-            </tr>`;
-        })
-        .join("");
-    }
-
     function renderResults(data) {
       lastBatchResult = data;
       const hasData = data.ranking.length > 0;
@@ -1068,11 +1021,10 @@
 
       const periodoGeneral = data.periodoGeneral || "General";
       mainTitle.textContent = `Analizador de Auditorías de Imagen · ${periodoGeneral}`;
-      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, TM asignado, áreas críticas y exportación Excel / PDF`;
+      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, TM asignado y exportación Excel / PDF`;
       rankingTitle.textContent = `Ranking de Estaciones (${periodoGeneral})`;
 
       rankingSection.classList.remove("hidden");
-      areasSection.classList.remove("hidden");
       detailSection.classList.remove("hidden");
 
       const conTienda = data.ranking.filter((r) => r.tieneTienda);
@@ -1084,8 +1036,6 @@
 
       rankingConTiendaBody.innerHTML = buildRankingRowsHtml(conTienda);
       rankingSinTiendaBody.innerHTML = buildRankingRowsHtml(sinTienda);
-
-      renderAreasSummary(data.areasSummary);
 
       detailsContainer.innerHTML = data.ranking
         .map(
@@ -1151,27 +1101,7 @@
         return a.totalObservaciones - b.totalObservaciones;
       });
 
-      let totalObsCount = 0;
-      const areaCounts = new Map();
-      for (const cat of KNOWN_CATEGORIES) {
-        areaCounts.set(cat, 0);
-      }
-
-      for (const r of ranking) {
-        for (const c of r.categorias) {
-          if (!areaCounts.has(c.categoria)) areaCounts.set(c.categoria, 0);
-          if (c.comentarios && c.comentarios.trim().length > 0) {
-            areaCounts.set(c.categoria, areaCounts.get(c.categoria) + 1);
-            totalObsCount++;
-          }
-        }
-      }
-
-      const areasSummary = Array.from(areaCounts.entries())
-        .map(([categoria, cantidad]) => ({ categoria, cantidad }))
-        .sort((a, b) => b.cantidad - a.cantidad || a.categoria.localeCompare(b.categoria));
-
-      renderResults({ auditorias, ranking, totalObsCount, areasSummary, periodoGeneral });
+      renderResults({ auditorias, ranking, periodoGeneral });
       statusText.textContent = `Listo: ${auditorias.length} reporte(s) unificado(s).`;
     }
 
@@ -1194,16 +1124,6 @@
       }));
       const wsRanking = XLSX.utils.json_to_sheet(rankingRows);
       XLSX.utils.book_append_sheet(wb, wsRanking, "Ranking");
-
-      const totalObs = lastBatchResult.totalObsCount || 1;
-      const areasRows = lastBatchResult.areasSummary.map((a, idx) => ({
-        Prioridad: idx + 1,
-        Area_Categoria: a.categoria,
-        Observaciones: a.cantidad,
-        Porcentaje_Total: Number(((a.cantidad / totalObs) * 100).toFixed(1))
-      }));
-      const wsAreas = XLSX.utils.json_to_sheet(areasRows);
-      XLSX.utils.book_append_sheet(wb, wsAreas, "Areas_Observaciones");
 
       const detailRows = [];
       for (const r of lastBatchResult.ranking) {
@@ -1303,27 +1223,6 @@
         columnStyles: { 6: { cellWidth: 175 } },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [248, 250, 252] }
-      });
-
-      const afterSinTiendaY = (doc.lastAutoTable?.finalY || 180) + 20;
-      const totalObs = lastBatchResult.totalObsCount || 1;
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
-      doc.setTextColor(153, 27, 27);
-      doc.text("Áreas con Más Observaciones", 40, afterSinTiendaY);
-
-      doc.autoTable({
-        startY: afterSinTiendaY + 8,
-        head: [["Prioridad", "Área / Categoría", "Observaciones", "% del Total"]],
-        body: lastBatchResult.areasSummary.map((a, idx) => [
-          `#${idx + 1}`,
-          a.categoria,
-          a.cantidad,
-          `${((a.cantidad / totalObs) * 100).toFixed(1)}%`
-        ]),
-        styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [17, 24, 39] },
-        headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: "bold" },
-        alternateRowStyles: { fillColor: [254, 242, 242] }
       });
 
       doc.save("informe_auditorias_puma_energy.pdf");
