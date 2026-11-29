@@ -39,7 +39,7 @@
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
     }
 
@@ -292,7 +292,7 @@
           </span>
         </div>
         <h1 id="mainTitle">Analizador de Auditorías de Imagen</h1>
-        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, áreas críticas y exportación Excel / PDF</p>
+        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, TM asignado, áreas críticas y exportación Excel / PDF</p>
       </div>
       <div class="actions">
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
@@ -322,6 +322,7 @@
             <tr>
               <th class="center">#</th>
               <th>Estación</th>
+              <th>TM</th>
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
@@ -339,6 +340,7 @@
             <tr>
               <th class="center">#</th>
               <th>Estación</th>
+              <th>TM</th>
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
@@ -395,6 +397,111 @@
       "Otras Áreas Comunes"
     ];
 
+    const STATION_CATALOG = {
+      // Estaciones con Tienda
+      "penonome": { tieneTienda: true, tm: "Harvey" },
+      "perejil": { tieneTienda: true, tm: "Belisario" },
+      "chorrera": { tieneTienda: true, tm: "Irene" },
+      "llano bonito": { tieneTienda: true, tm: "Maisiris" },
+      "arboleda": { tieneTienda: true, tm: "Irene" },
+      "via porras": { tieneTienda: true, tm: "Maisiris" },
+      "albrook": { tieneTienda: true, tm: "Irene" },
+      "via tocumen": { tieneTienda: true, tm: "Belisario" },
+      "4 altos": { tieneTienda: true, tm: "Belisario" },
+      "west garden": { tieneTienda: true, tm: "Irene" },
+      "hato montana": { tieneTienda: true, tm: "Belisario" },
+      "las americas": { tieneTienda: true, tm: "Maisiris" },
+      "plaza el sol": { tieneTienda: true, tm: "Belisario" },
+      "brisas del golf": { tieneTienda: true, tm: "Maisiris" },
+      "hipodromo": { tieneTienda: true, tm: "Maisiris" },
+      "colon zona libre": { tieneTienda: true, tm: "Belisario" },
+      "via argentina": { tieneTienda: true, tm: "Maisiris" },
+      "bethania": { tieneTienda: true, tm: "Maisiris" },
+      "rodman": { tieneTienda: true, tm: "Belisario" },
+      "loceria": { tieneTienda: true, tm: "Irene" },
+      "milla 8": { tieneTienda: true, tm: "Maisiris" },
+      "el bosque": { tieneTienda: true, tm: "Maisiris" },
+      "centenial": { tieneTienda: true, tm: "Belisario" },
+      "los nogales": { tieneTienda: true, tm: "Maisiris" },
+      "curundu": { tieneTienda: true, tm: "Maisiris" },
+
+      // Estaciones Sin tienda
+      "atlas": { tieneTienda: false, tm: "Irene" },
+      "tumba muerto": { tieneTienda: false, tm: "Belisario" },
+      "dorado": { tieneTienda: false, tm: "Maisiris" },
+      "panama": { tieneTienda: false, tm: "Maisiris" },
+      "villa de la fuente": { tieneTienda: false, tm: "Irene" },
+      "villa de de la fuente": { tieneTienda: false, tm: "Irene" },
+      "morelos": { tieneTienda: false, tm: "Maisiris" },
+      "via bolivar": { tieneTienda: false, tm: "Belisario" },
+      "milla 1": { tieneTienda: false, tm: "Belisario" },
+      "las cumbres": { tieneTienda: false, tm: "Irene" },
+      "panama norte": { tieneTienda: false, tm: "Belisario" },
+      "porta norte": { tieneTienda: false, tm: "Belisario" },
+      "pedregal": { tieneTienda: false, tm: "Irene" },
+      "villa lobos": { tieneTienda: false, tm: "Maisiris" },
+      "dorada park": { tieneTienda: false, tm: "Maisiris" },
+      "los pueblos": { tieneTienda: false, tm: "Irene" },
+      "juan diaz": { tieneTienda: false, tm: "Maisiris" },
+      "channis": { tieneTienda: false, tm: "Maisiris" },
+      "el trebol": { tieneTienda: false, tm: "Irene" },
+      "hacienda santa fe": { tieneTienda: false, tm: "Maisiris" },
+      "sabanitas": { tieneTienda: false, tm: "Belisario" },
+      "cativa": { tieneTienda: false, tm: "Belisario" },
+      "aeropuerto": { tieneTienda: false, tm: "Irene" },
+      "torremolinos": { tieneTienda: false, tm: "Irene" },
+      "santiago": { tieneTienda: false, tm: "Harvey" },
+      "urraca": { tieneTienda: false, tm: "Harvey" },
+      "internacional": { tieneTienda: false, tm: "Harvey" },
+      "atalaya": { tieneTienda: false, tm: "Harvey" },
+      "parita": { tieneTienda: false, tm: "Harvey" },
+      "chitre": { tieneTienda: false, tm: "Harvey" },
+      "cubita": { tieneTienda: false, tm: "Harvey" },
+      "mama oly": { tieneTienda: false, tm: "Harvey" },
+      "el roble": { tieneTienda: false, tm: "Harvey" },
+      "aguadulce on d go": { tieneTienda: false, tm: "Harvey" },
+      "aguadulce ondgo": { tieneTienda: false, tm: "Harvey" },
+      "anton": { tieneTienda: false, tm: "Harvey" },
+      "la ermita": { tieneTienda: false, tm: "Harvey" },
+      "coronado": { tieneTienda: false, tm: "Belisario" },
+      "espave": { tieneTienda: false, tm: "Irene" },
+      "capira": { tieneTienda: false, tm: "Irene" },
+      "speedway": { tieneTienda: false, tm: "Irene" },
+      "la mitra": { tieneTienda: false, tm: "Belisario" },
+      "la mitre": { tieneTienda: false, tm: "Belisario" },
+      "el coco": { tieneTienda: false, tm: "Maisiris" },
+      "eddi": { tieneTienda: false, tm: "Irene" },
+      "las mendozas": { tieneTienda: false, tm: "Irene" },
+      "on the go chorrera": { tieneTienda: false, tm: "Irene" },
+      "valle hermoso": { tieneTienda: false, tm: "Irene" },
+      "vacamonte": { tieneTienda: false, tm: "Irene" },
+      "vacamonte 2": { tieneTienda: false, tm: "Irene" },
+      "vista alegre": { tieneTienda: false, tm: "Irene" },
+      "burunga": { tieneTienda: false, tm: "Irene" },
+      "arraijan": { tieneTienda: false, tm: "Irene" },
+      "autopista": { tieneTienda: false, tm: "Irene" },
+      "david interboquete": { tieneTienda: false, tm: "Harvey" },
+      "santa cruz": { tieneTienda: false, tm: "Harvey" },
+      "algarrobos 1": { tieneTienda: false, tm: "Harvey" },
+      "algarrobos 2": { tieneTienda: false, tm: "Harvey" },
+      "coquito": { tieneTienda: false, tm: "Harvey" },
+      "frontera": { tieneTienda: false, tm: "Harvey" },
+      "frontera 2": { tieneTienda: false, tm: "Harvey" },
+      "cuervito": { tieneTienda: false, tm: "Harvey" },
+      "bugaba": { tieneTienda: false, tm: "Harvey" },
+      "santa marta": { tieneTienda: false, tm: "Harvey" },
+      "sahary": { tieneTienda: false, tm: "Harvey" },
+      "estacion puma sahary": { tieneTienda: false, tm: "Harvey" },
+      "tierras altas": { tieneTienda: false, tm: "Harvey" },
+      "volcan": { tieneTienda: false, tm: "Harvey" },
+      "la riviera": { tieneTienda: false, tm: "Harvey" },
+      "david central": { tieneTienda: false, tm: "Harvey" },
+      "david via aeropuerto": { tieneTienda: false, tm: "Harvey" },
+      "mareasa via rapida": { tieneTienda: false, tm: "Harvey" },
+      "dana": { tieneTienda: false, tm: "Harvey" },
+      "villa july": { tieneTienda: false, tm: "Harvey" }
+    };
+
     let lastBatchResult = null;
 
     const dropZone = document.getElementById("dropZone");
@@ -418,6 +525,39 @@
 
     function normalizeText(str) {
       return (str || "").replace(/\s+/g, " ").trim();
+    }
+
+    function normalizeStationKey(name) {
+      return normalizeText(name)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/^(?:estacion(?:\s+puma)?(?:\s+de\s+servicio)?|e\.?s\.?)\s+/i, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function lookupStationMetadata(stationName, categorias) {
+      const key = normalizeStationKey(stationName);
+      if (STATION_CATALOG[key]) {
+        return {
+          tieneTienda: STATION_CATALOG[key].tieneTienda,
+          tm: STATION_CATALOG[key].tm
+        };
+      }
+
+      for (const [k, meta] of Object.entries(STATION_CATALOG)) {
+        if (key === k || (key.length > 4 && (key.includes(k) || k.includes(key)))) {
+          return { tieneTienda: meta.tieneTienda, tm: meta.tm };
+        }
+      }
+
+      const tiendaCat = (categorias || []).find(
+        (c) => c.categoria.toLowerCase() === "tienda"
+      );
+      const fallbackTienda = tiendaCat ? Number(tiendaCat.porcentaje) > 0 : false;
+      return { tieneTienda: fallbackTienda, tm: "—" };
     }
 
     function normalizeMultiline(str) {
@@ -494,14 +634,6 @@
       const m = (raw || "").match(/(\d+)\s*\/\s*(\d+)/);
       if (!m) return { obtenido: null, maximo: null };
       return { obtenido: Number(m[1]), maximo: Number(m[2]) };
-    }
-
-    function detectTieneTienda(categorias) {
-      const tiendaCat = categorias.find(
-        (c) => c.categoria.toLowerCase() === "tienda"
-      );
-      if (!tiendaCat) return false;
-      return Number(tiendaCat.porcentaje) > 0;
     }
 
     function getGeneralPeriod(auditorias) {
@@ -722,16 +854,17 @@
         };
       });
 
-      const tieneTienda = detectTieneTienda(categorias);
+      const meta = lookupStationMetadata(estacion, categorias);
       const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
       const observacionesResumen = buildStationObsSummary(categorias);
 
       return {
         archivo: file.name,
         estacion,
+        tm: meta.tm,
         periodo,
-        tieneTienda,
-        formato: tieneTienda ? "Con Tienda" : "Sin Tienda",
+        tieneTienda: meta.tieneTienda,
+        formato: meta.tieneTienda ? "Con Tienda" : "Sin Tienda",
         puntajeTotalTexto,
         obtenidoTotal,
         maximoTotal,
@@ -846,16 +979,17 @@
         };
       });
 
-      const tieneTienda = detectTieneTienda(categorias);
+      const meta = lookupStationMetadata(estacion, categorias);
       const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
       const observacionesResumen = buildStationObsSummary(categorias);
 
       return {
         archivo: file.name,
         estacion,
+        tm: meta.tm,
         periodo,
-        tieneTienda,
-        formato: tieneTienda ? "Con Tienda" : "Sin Tienda",
+        tieneTienda: meta.tieneTienda,
+        formato: meta.tieneTienda ? "Con Tienda" : "Sin Tienda",
         puntajeTotalTexto,
         obtenidoTotal,
         maximoTotal,
@@ -887,7 +1021,7 @@
 
     function buildRankingRowsHtml(list) {
       if (!list.length) {
-        return `<tr><td colspan="6" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
+        return `<tr><td colspan="7" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
       }
       return list
         .map(
@@ -895,6 +1029,7 @@
           <tr>
             <td class="center"><strong>#${i + 1}</strong></td>
             <td><strong>${r.estacion}</strong></td>
+            <td>${r.tm || "—"}</td>
             <td class="center">${r.puntajeTotalTexto}</td>
             <td class="num"><span class="badge ${getBadgeClass(r.porcentajeTotal)}">${r.porcentajeTotal.toFixed(2)}%</span></td>
             <td class="center">${r.totalObservaciones}</td>
@@ -933,7 +1068,7 @@
 
       const periodoGeneral = data.periodoGeneral || "General";
       mainTitle.textContent = `Analizador de Auditorías de Imagen · ${periodoGeneral}`;
-      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, áreas críticas y exportación Excel / PDF`;
+      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, TM asignado, áreas críticas y exportación Excel / PDF`;
       rankingTitle.textContent = `Ranking de Estaciones (${periodoGeneral})`;
 
       rankingSection.classList.remove("hidden");
@@ -958,7 +1093,7 @@
           <div class="station-detail">
             <div class="station-detail-top">
               <div>
-                <strong>${r.estacion}</strong> <span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">${r.formato}</span>
+                <strong>${r.estacion}</strong> · TM: <strong>${r.tm || "—"}</strong> <span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">${r.formato}</span>
               </div>
               <div>
                 Resultado Global: <strong>${r.porcentajeTotal.toFixed(2)}%</strong> (${r.puntajeTotalTexto})
@@ -1049,6 +1184,7 @@
       const rankingRows = lastBatchResult.ranking.map((r, idx) => ({
         Posicion: idx + 1,
         Estacion: r.estacion,
+        TM: r.tm || "—",
         Formato: r.formato,
         Periodo: periodoGeneral,
         Puntaje_Total: r.puntajeTotalTexto,
@@ -1074,6 +1210,7 @@
         for (const c of r.categorias) {
           detailRows.push({
             Estacion: r.estacion,
+            TM: r.tm || "—",
             Formato: r.formato,
             Categoria: c.categoria,
             Puntaje: c.puntaje,
@@ -1124,19 +1261,20 @@
 
       doc.autoTable({
         startY: 84,
-        head: [["#", "Estación", "Puntaje", "%", "Obs.", "Observaciones"]],
+        head: [["#", "Estación", "TM", "Puntaje", "%", "Obs.", "Observaciones"]],
         body: conTienda.length
           ? conTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
+              r.tm || "—",
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
               r.totalObservaciones,
               r.observacionesResumen || "—"
             ])
-          : [["—", "Sin estaciones con tienda", "—", "—", "—", "—"]],
+          : [["—", "Sin estaciones con tienda", "—", "—", "—", "—", "—"]],
         styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
-        columnStyles: { 5: { cellWidth: 195 } },
+        columnStyles: { 6: { cellWidth: 175 } },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [240, 253, 244] }
       });
@@ -1149,19 +1287,20 @@
 
       doc.autoTable({
         startY: afterConTiendaY + 8,
-        head: [["#", "Estación", "Puntaje", "%", "Obs.", "Observaciones"]],
+        head: [["#", "Estación", "TM", "Puntaje", "%", "Obs.", "Observaciones"]],
         body: sinTienda.length
           ? sinTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
+              r.tm || "—",
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
               r.totalObservaciones,
               r.observacionesResumen || "—"
             ])
-          : [["—", "Sin estaciones sin tienda", "—", "—", "—", "—"]],
+          : [["—", "Sin estaciones sin tienda", "—", "—", "—", "—", "—"]],
         styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
-        columnStyles: { 5: { cellWidth: 195 } },
+        columnStyles: { 6: { cellWidth: 175 } },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [248, 250, 252] }
       });
