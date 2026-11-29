@@ -545,10 +545,10 @@
 
     function isNonAuditorComment(text) {
       const t = normalizeText(text).toLowerCase();
-      if (!t || t === "—" || t === "-" || t === "n/a" || t === "0.00%" || t === "0%") return true;
+      if (!t || !/[a-záéíóúñ]/i.test(t)) return true;
 
       return (
-        /^cumplimiento\s+pleno(?:\s+sin\s+observaciones|\s+en\b.*)?\.?$/i.test(t) ||
+        /^cumplimiento\s+pleno(?:\s+sin\s+observaciones|\s+en\b.*|\s*\(\d+\s*\/\s*\d+\s*pts\))?\.?$/i.test(t) ||
         /^cumplimiento\s+total\.?$/i.test(t) ||
         /^sin\s+observaciones(?:\s+negativas)?\.?$/i.test(t) ||
         /^(?:fachada\s+general\s+limpia\s+y\s+libre\s+de\s+basura\.?\s*)?sin\s+observaciones(?:\s+negativas)?\.?$/i.test(t) ||
@@ -559,7 +559,8 @@
         /^exterior,\s*infraestructura,\s*accesorios,\s*insumos\s+completos.*$/i.test(t) ||
         /^personal\s+de\s+pista\s+y\s+tienda\s+con\s+uniforme\s+completo.*$/i.test(t) ||
         /^no\s+aplica\b.*$/i.test(t) ||
-        /^(?:-\s*)?(?:0(?:\.0+)?%\s*)?no\s+aplica\s*\/\s*sin\s+tienda\s+evaluada/i.test(t)
+        /^(?:[-—]\s*)?(?:n\/a|\d+(?:\.\d+)?%)?\s*no\s+aplica\s*\/\s*sin\s+tienda\s+evaluada.*$/i.test(t) ||
+        /^sin\s+tienda\s+evaluada\s+en\s+esta\s+estaci[oó]n\.?$/i.test(t)
       );
     }
 
@@ -567,10 +568,26 @@
       let cleaned = normalizeText(rawComment);
       if (!cleaned) return "";
 
-      cleaned = cleaned.replace(/\bTOTAL\s+AUDITOR[IÍ]A\b[\s\S]*$/i, "").trim();
-
+      // Cortar pies de página y totales finales
       cleaned = cleaned
-        .replace(/\b\d+\.\s*(?:0\s*\/\s*0|N\/A|%)\b[\s\S]*$/i, "")
+        .replace(/\bTOTAL\s+AUDITOR[IÍ]A\b[\s\S]*$/i, "")
+        .replace(/Puma\s+Energy\s+Panam[aá][\s\S]*$/i, "")
+        .replace(/P[aá]gina\s+\d+\s+de\s+\d+[\s\S]*$/i, "")
+        .trim();
+
+      // Si se coló la siguiente categoría numerada al final, recortar ahí
+      for (let i = 1; i <= KNOWN_CATEGORIES.length; i++) {
+        const catEscaped = KNOWN_CATEGORIES[i - 1]
+          .replace(/\s+/g, "\\s+")
+          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const nextCatCut = new RegExp(`\\b${i}\\s*[.\\-]\\s*${catEscaped}\\b[\\s\\S]*$`, "i");
+        cleaned = cleaned.replace(nextCatCut, "").trim();
+      }
+
+      // Quitar prefijos numéricos de lista o fracciones que se pegan al inicio (ej. "5. %", "10.", "0/0 N/A")
+      cleaned = cleaned
+        .replace(/^(?:\d+\s*\.\s*)+/g, "")
+        .replace(/^(?:[-—]\s*)?(?:0\s*\/\s*0\s*)?(?:N\/A|\d+(?:\.\d+)?\s*%)\s*/i, "")
         .replace(/\b(?:5|6|7|8|9|10)\.\s*%/g, " ")
         .replace(/\b10\.\s*0\s*\/\s*0\s*N\/A\s*No\s+aplica\.?/gi, " ")
         .replace(/Otras\s+[ÁA]reas\s+Comunes\s*0\s*\/\s*0\s*(?:N\/A|0(?:\.0+)?%)?/gi, " ")
@@ -578,25 +595,25 @@
         .replace(/[ÁA]rea\s+de\s+Surtidores\s+\d+\s*\/\s*\d+\s+\d+(?:\.\d+)?(?:\s+Surtidores)?/gi, " ")
         .replace(/Letreros\s+y\s+Alrededor(?:\s+Externo)?\s+\d+\s*\/\s*\d+\s+\d+(?:\.\d+)?(?:\s+Externo)?/gi, " ")
         .replace(/\b\d+\s*\/\s*\d+\s+\d+(?:\.\d+)?\b/g, " ")
-        .replace(/\bExterno\b(?=\s*$|\s*[.;:])/gi, " ")
+        .replace(/\s+\d+\s*\.?\s*$/g, "")
         .replace(/\s{2,}/g, " ")
         .trim();
 
+      // Evaluar oración por oración y descartar frases estándar de cumplimiento
       const parts = cleaned
         .split(/(?<=\.)\s+/)
-        .map((s) => s.trim())
+        .map((s) => s.replace(/^(?:\d+\s*\.\s*)+/, "").trim())
         .filter((s) => s && !isNonAuditorComment(s));
 
       cleaned = parts.join(" ").trim();
 
-      const emptySlashOnly = /^\/\s*(?:0(?:\.0+)?)?$/i;
-      if (!cleaned || emptySlashOnly.test(cleaned) || isNonAuditorComment(cleaned)) {
+      if (!cleaned || isNonAuditorComment(cleaned)) {
         return "";
       }
 
       if (categoria.toLowerCase() === "tienda") {
         cleaned = cleaned.replace(/^\/\s*0(?:\.0+)?\s*/i, "").trim();
-        if (!cleaned || emptySlashOnly.test(cleaned) || /^0(?:\.0+)?$/.test(cleaned) || isNonAuditorComment(cleaned)) {
+        if (!cleaned || isNonAuditorComment(cleaned)) {
           return "";
         }
       }
@@ -662,6 +679,8 @@
     function isInvalidStationName(val) {
       const v = normalizeText(val);
       if (!v) return true;
+      // Debe tener al menos 2 letras para evitar puntos sueltos "." o símbolos
+      if ((v.match(/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/g) || []).length < 2) return true;
       return (
         /^(?:Estaci[oó]n(?:\s+de\s+Servicio)?|Encargado\s*\/\s*Cliente|Cliente\s*\/\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?|C[oó]digo\s+de\s+Visita|Estado\s+General|RESULTADO\s+GLOBAL)\b/i.test(v) ||
         /\bpts\s+obtenidos\b/i.test(v) ||
@@ -697,7 +716,7 @@
       }
 
       const footerMatch = singleline.match(
-        /\|\s*Estaci[oó]n\s+(.+?)(?=\s+P[aá]gina\s+\d+|\s*$)/i
+        /\|\s*Estaci[oó]n\s+(.+?)(?=\s+P[aá]gina\s+\d+|\s*\||$)/i
       );
       if (footerMatch && footerMatch[1]) {
         const candidate = normalizeText(footerMatch[1]);
@@ -778,21 +797,24 @@
       const maximoTotal = fracTotal.maximo ?? 100;
 
       const startIdx = multiline.search(/(?:RESULTADOS\s+Y\s+COMENTARIOS|DESGLOSE\s+DE\s+RESULTADOS)/i);
-      const endIdx = multiline.search(/(?:S[ÍI]NTESIS\s+DE\s+SEGUIMIENTO|PLAN\s+DE\s+ACCI[ÓO]N)/i);
+      const endIdx = multiline.search(/(?:S[ÍI]NTESIS\s+DE\s+SEGUIMIENTO|PLAN\s+DE\s+ACCI[ÓO]N|TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN)/i);
       const section = multiline.slice(startIdx !== -1 ? startIdx : 0, endIdx !== -1 ? endIdx : multiline.length);
 
       const catMatches = [];
+      let searchCursor = 0;
       for (let i = 0; i < KNOWN_CATEGORIES.length; i++) {
         const catName = KNOWN_CATEGORIES[i];
         const numPrefix = i + 1;
         const escapedCat = catName.replace(/\s+/g, "\\s+").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const sliceFromCursor = section.slice(searchCursor);
         const regex = new RegExp(`(?:^|\\n)\\s*${numPrefix}\\s*[.\\-]?\\s*${escapedCat}`, "im");
-        const match = regex.exec(section);
+        const match = regex.exec(sliceFromCursor);
         if (match && typeof match.index === "number") {
-          catMatches.push({ categoria: catName, index: match.index, length: match[0].length });
+          const absIndex = searchCursor + match.index;
+          catMatches.push({ categoria: catName, index: absIndex, length: match[0].length });
+          searchCursor = absIndex + match[0].length;
         }
       }
-      catMatches.sort((a, b) => a.index - b.index);
 
       const categorias = catMatches.map((pos, idx) => {
         const nextPos = idx + 1 < catMatches.length ? catMatches[idx + 1].index : section.length;
