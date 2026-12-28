@@ -952,7 +952,7 @@
         if (match && typeof match.index === "number") {
           const absIndex = searchCursor + match.index;
           catMatches.push({ categoria: catName, index: absIndex, length: match[0].length });
-          searchCursor = absIndex + match[0].length;
+          searchCursor = absIndex + match.0.length;
         }
       }
 
@@ -1210,7 +1210,7 @@
       const start = (detailPage - 1) * DETAIL_PAGE_SIZE;
       const slice = filteredRanking.slice(start, start + DETAIL_PAGE_SIZE);
 
-      detailMeta.textContent = `Mostrando ${slice.length} de ${filteredRanking.length} estación(es) · Página ${detailPage} / ${totalPages}`;
+      detailMeta.textContent = `Mostrando ${slice.length} de ${filteredRanking.length} registro(s) · Página ${detailPage} / ${totalPages}`;
 
       detailsContainer.innerHTML = slice
         .map(
@@ -1254,7 +1254,7 @@
         .join("");
 
       detailPager.innerHTML = `
-        <span>Detalle paginado para mantener fluidez con hasta 150 estaciones.</span>
+        <span>Detalle paginado para mantener fluidez con hasta 150 registros.</span>
         <div class="actions">
           <button id="prevDetailBtn" class="btn btn-neutral" ${detailPage <= 1 ? "disabled" : ""}>Anterior</button>
           <button id="nextDetailBtn" class="btn btn-neutral" ${detailPage >= totalPages ? "disabled" : ""}>Siguiente</button>
@@ -1290,7 +1290,7 @@
       const conTienda = filtered.filter((r) => r.tieneTienda);
       const sinTienda = filtered.filter((r) => !r.tieneTienda);
 
-      summaryCount.textContent = `${filtered.length} de ${data.ranking.length} estación(es) (${conTienda.length} con tienda · ${sinTienda.length} sin tienda)`;
+      summaryCount.textContent = `${filtered.length} de ${data.ranking.length} registro(s) (${conTienda.length} con tienda · ${sinTienda.length} sin tienda)`;
       conTiendaCount.textContent = `(${conTienda.length})`;
       sinTiendaCount.textContent = `(${sinTienda.length})`;
 
@@ -1320,7 +1320,7 @@
       progressBar.style.width = "0%";
 
       const startedAt = performance.now();
-      const rawAuditorias = [];
+      const auditorias = [];
       let completed = 0;
       let cursor = 0;
 
@@ -1330,9 +1330,9 @@
           const file = files[idx];
           try {
             const parsed = await parseAuditPdf(file);
-            rawAuditorias.push(parsed);
+            auditorias.push(parsed);
           } catch (err) {
-            rawAuditorias.push({
+            auditorias.push({
               archivo: file.name,
               estacion: file.name.replace(/\.pdf$/i, ""),
               stationKey: normalizeStationKey(file.name),
@@ -1363,22 +1363,6 @@
 
       cancelBtn.classList.add("hidden");
 
-      const dedupMap = new Map();
-      let duplicatesCount = 0;
-      for (const item of rawAuditorias) {
-        const key = item.stationKey || normalizeStationKey(item.estacion);
-        if (!dedupMap.has(key)) {
-          dedupMap.set(key, item);
-        } else {
-          duplicatesCount++;
-          const prev = dedupMap.get(key);
-          if (item.categorias.length >= prev.categorias.length && item.porcentajeTotal >= prev.porcentajeTotal) {
-            dedupMap.set(key, item);
-          }
-        }
-      }
-
-      const auditorias = Array.from(dedupMap.values());
       const periodoGeneral = getGeneralPeriod(auditorias);
 
       const ranking = [...auditorias].sort((a, b) => {
@@ -1390,9 +1374,8 @@
       renderResults({ auditorias, ranking, periodoGeneral });
 
       const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
-      const dupNote = duplicatesCount > 0 ? ` · ${duplicatesCount} duplicado(s) consolidado(s)` : "";
       const cancelNote = cancelRequested ? " (cancelado parcialmente)" : "";
-      statusText.textContent = `Listo en ${elapsed}s: ${auditorias.length} estación(es) consolidada(s)${dupNote}${cancelNote}.${truncatedMsg}`;
+      statusText.textContent = `Listo en ${elapsed}s: ${auditorias.length} auditoría(s) cargada(s)${cancelNote}.${truncatedMsg}`;
     }
 
     function exportExcel() {
@@ -1403,6 +1386,7 @@
 
       const rankingRows = lastBatchResult.ranking.map((r, idx) => ({
         Posicion: idx + 1,
+        Archivo: r.archivo,
         Estacion: r.estacion,
         Tiene_Tienda: r.tiendaTexto,
         Formato: r.formato,
@@ -1415,7 +1399,7 @@
       }));
       const wsRanking = XLSX.utils.json_to_sheet(rankingRows);
       wsRanking["!cols"] = [
-        { wch: 9 }, { wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 14 },
+        { wch: 9 }, { wch: 30 }, { wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 14 },
         { wch: 16 }, { wch: 14 }, { wch: 11 }, { wch: 14 }, { wch: 65 }
       ];
       XLSX.utils.book_append_sheet(wb, wsRanking, "Ranking");
@@ -1424,6 +1408,7 @@
       for (const r of lastBatchResult.ranking) {
         for (const c of r.categorias) {
           detailRows.push({
+            Archivo: r.archivo,
             Estacion: r.estacion,
             Tiene_Tienda: r.tiendaTexto,
             TM: r.tm || "—",
@@ -1436,7 +1421,7 @@
       }
       const wsDetail = XLSX.utils.json_to_sheet(detailRows);
       wsDetail["!cols"] = [
-        { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 28 }, { wch: 12 }, { wch: 11 }, { wch: 65 }
+        { wch: 30 }, { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 28 }, { wch: 12 }, { wch: 11 }, { wch: 65 }
       ];
       XLSX.utils.book_append_sheet(wb, wsDetail, "Detalle_Areas");
 
@@ -1472,7 +1457,7 @@
 
       drawHeader(
         `INFORME CONSOLIDADO DE AUDITORÍA — ${periodoGeneral.toUpperCase()}`,
-        `Puma Energy · Estaciones: ${lastBatchResult.ranking.length} (Con Tienda: ${conTienda.length} | Sin Tienda: ${sinTienda.length})`
+        `Puma Energy · Registros: ${lastBatchResult.ranking.length} (Con Tienda: ${conTienda.length} | Sin Tienda: ${sinTienda.length})`
       );
 
       doc.setFont("helvetica", "bold");
