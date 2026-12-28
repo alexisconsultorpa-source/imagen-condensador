@@ -440,107 +440,112 @@
 
     const STATION_CATALOG = {
       // Estaciones con Tienda
-      "penonome": { tieneTienda: true, tm: "Harvey" },
-      "perejil": { tieneTienda: true, tm: "Belisario" },
-      "chorrera": { tieneTienda: true, tm: "Irene" },
-      "llano bonito": { tieneTienda: true, tm: "Maisiris" },
-      "arboleda": { tieneTienda: true, tm: "Irene" },
-      "via porras": { tieneTienda: true, tm: "Maisiris" },
-      "albrook": { tieneTienda: true, tm: "Irene" },
-      "via tocumen": { tieneTienda: true, tm: "Belisario" },
-      "4 altos": { tieneTienda: true, tm: "Belisario" },
-      "west garden": { tieneTienda: true, tm: "Irene" },
-      "hato montana": { tieneTienda: true, tm: "Belisario" },
-      "las americas": { tieneTienda: true, tm: "Maisiris" },
-      "plaza el sol": { tieneTienda: true, tm: "Belisario" },
-      "brisas del golf": { tieneTienda: true, tm: "Maisiris" },
-      "hipodromo": { tieneTienda: true, tm: "Maisiris" },
-      "colon zona libre": { tieneTienda: true, tm: "Belisario" },
-      "via argentina": { tieneTienda: true, tm: "Maisiris" },
-      "bethania": { tieneTienda: true, tm: "Maisiris" },
-      "rodman": { tieneTienda: true, tm: "Belisario" },
-      "loceria": { tieneTienda: true, tm: "Irene" },
-      "milla 8": { tieneTienda: true, tm: "Maisiris" },
-      "el bosque": { tieneTienda: true, tm: "Maisiris" },
-      "centenial": { tieneTienda: true, tm: "Belisario" },
-      "los nogales": { tieneTienda: true, tm: "Maisiris" },
-      "curundu": { tieneTienda: true, tm: "Maisiris" },
+      "penonome": { station: "Penonomé", tieneTienda: true, tm: "Harvey" },
+      "perejil": { station: "Perejil", tieneTienda: true, tm: "Belisario" },
+      "chorrera": { station: "Chorrera", tieneTienda: true, tm: "Irene" },
+      "llano bonito": { station: "Llano Bonito", tieneTienda: true, tm: "Maisiris" },
+      "arboleda": { station: "Arboleda", tieneTienda: true, tm: "Irene" },
+      "via porras": { station: "Vía Porras", tieneTienda: true, tm: "Maisiris" },
+      "albrook": { station: "Albrook", tieneTienda: true, tm: "Irene" },
+      "via tocumen": { station: "Vía Tocumen", tieneTienda: true, tm: "Belisario" },
+      "4 altos": { station: "4 Altos", tieneTienda: true, tm: "Belisario" },
+      "west garden": { station: "West Garden", tieneTienda: true, tm: "Irene" },
+      "hato montana": { station: "Hato Montaña", tieneTienda: true, tm: "Belisario" },
+      "las americas": { station: "Las Américas", tieneTienda: true, tm: "Maisiris" },
+      "plaza el sol": { station: "Plaza El Sol", tieneTienda: true, tm: "Belisario" },
+      "brisas del golf": { station: "Brisas del Golf", tieneTienda: true, tm: "Maisiris" },
+      "hipodromo": { station: "Hipódromo", tieneTienda: true, tm: "Maisiris" },
+      "colon zona libre": { station: "Colón Zona Libre", tieneTienda: true, tm: "Belisario" },
+      "via argentina": { station: "Vía Argentina", tieneTienda: true, tm: "Maisiris" },
+      "bethania": { station: "Bethania", tieneTienda: true, tm: "Maisiris" },
+      "rodman": { station: "Rodman", tieneTienda: true, tm: "Belisario" },
+      "loceria": { station: "Locería", tieneTienda: true, tm: "Irene" },
+      "milla 8": { station: "Milla 8", tieneTienda: true, tm: "Maisiris" },
+      "el bosque": { station: "El Bosque", tieneTienda: true, tm: "Maisiris" },
+      "centenial": { station: "Centenial", tieneTienda: true, tm: "Belisario" },
+      "los nogales": { station: "Los Nogales", tieneTienda: true, tm: "Maisiris" },
+      "curundu": { station: "Curundu", tieneTienda: true, tm: "Maisiris" },
 
       // Estaciones Sin tienda
-      "atlas": { tieneTienda: false, tm: "Irene" },
-      "tumba muerto": { tieneTienda: false, tm: "Belisario" },
-      "dorado": { tieneTienda: false, tm: "Maisiris" },
-      "panama": { tieneTienda: false, tm: "Maisiris" },
-      "villa de la fuente": { tieneTienda: false, tm: "Irene" },
-      "villa de de la fuente": { tieneTienda: false, tm: "Irene" },
-      "morelos": { tieneTienda: false, tm: "Maisiris" },
-      "via bolivar": { tieneTienda: false, tm: "Belisario" },
-      "milla 1": { tieneTienda: false, tm: "Belisario" },
-      "las cumbres": { tieneTienda: false, tm: "Irene" },
-      "panama norte": { tieneTienda: false, tm: "Belisario" },
-      "porta norte": { tieneTienda: false, tm: "Belisario" },
-      "pedregal": { tieneTienda: false, tm: "Irene" },
-      "villa lobos": { tieneTienda: false, tm: "Maisiris" },
-      "dorada park": { tieneTienda: false, tm: "Maisiris" },
-      "los pueblos": { tieneTienda: false, tm: "Irene" },
-      "juan diaz": { tieneTienda: false, tm: "Maisiris" },
-      "channis": { tieneTienda: false, tm: "Maisiris" },
-      "el trebol": { tieneTienda: false, tm: "Irene" },
-      "hacienda santa fe": { tieneTienda: false, tm: "Maisiris" },
-      "sabanitas": { tieneTienda: false, tm: "Belisario" },
-      "cativa": { tieneTienda: false, tm: "Belisario" },
-      "aeropuerto": { tieneTienda: false, tm: "Irene" },
-      "torremolinos": { tieneTienda: false, tm: "Irene" },
-      "santiago": { tieneTienda: false, tm: "Harvey" },
-      "urraca": { tieneTienda: false, tm: "Harvey" },
-      "internacional": { tieneTienda: false, tm: "Harvey" },
-      "atalaya": { tieneTienda: false, tm: "Harvey" },
-      "parita": { tieneTienda: false, tm: "Harvey" },
-      "chitre": { tieneTienda: false, tm: "Harvey" },
-      "cubita": { tieneTienda: false, tm: "Harvey" },
-      "mama oly": { tieneTienda: false, tm: "Harvey" },
-      "el roble": { tieneTienda: false, tm: "Harvey" },
-      "aguadulce on d go": { tieneTienda: false, tm: "Harvey" },
-      "aguadulce otg": { tieneTienda: false, tm: "Harvey" },
-      "anton": { tieneTienda: false, tm: "Harvey" },
-      "la ermita": { tieneTienda: false, tm: "Harvey" },
-      "coronado": { tieneTienda: false, tm: "Belisario" },
-      "espave": { tieneTienda: false, tm: "Irene" },
-      "capira": { tieneTienda: false, tm: "Irene" },
-      "speedway": { tieneTienda: false, tm: "Irene" },
-      "la mitra": { tieneTienda: false, tm: "Belisario" },
-      "la mitre": { tieneTienda: false, tm: "Belisario" },
-      "el coco": { tieneTienda: false, tm: "Maisiris" },
-      "eddi": { tieneTienda: false, tm: "Irene" },
-      "las mendozas": { tieneTienda: false, tm: "Irene" },
-      "on the go chorrera": { tieneTienda: false, tm: "Irene" },
-      "valle hermoso": { tieneTienda: false, tm: "Irene" },
-      "vacamonte": { tieneTienda: false, tm: "Irene" },
-      "vacamonte 2": { tieneTienda: false, tm: "Irene" },
-      "vista alegre": { tieneTienda: false, tm: "Irene" },
-      "burunga": { tieneTienda: false, tm: "Irene" },
-      "arraijan": { tieneTienda: false, tm: "Irene" },
-      "autopista": { tieneTienda: false, tm: "Irene" },
-      "david interboquete": { tieneTienda: false, tm: "Harvey" },
-      "santa cruz": { tieneTienda: false, tm: "Harvey" },
-      "algarrobos 1": { tieneTienda: false, tm: "Harvey" },
-      "algarrobos 2": { tieneTienda: false, tm: "Harvey" },
-      "coquito": { tieneTienda: false, tm: "Harvey" },
-      "frontera": { tieneTienda: false, tm: "Harvey" },
-      "frontera 2": { tieneTienda: false, tm: "Harvey" },
-      "cuervito": { tieneTienda: false, tm: "Harvey" },
-      "bugaba": { tieneTienda: false, tm: "Harvey" },
-      "santa marta": { tieneTienda: false, tm: "Harvey" },
-      "sahary": { tieneTienda: false, tm: "Harvey" },
-      "estacion puma sahary": { tieneTienda: false, tm: "Harvey" },
-      "tierras altas": { tieneTienda: false, tm: "Harvey" },
-      "volcan": { tieneTienda: false, tm: "Harvey" },
-      "la riviera": { tieneTienda: false, tm: "Harvey" },
-      "david central": { tieneTienda: false, tm: "Harvey" },
-      "david via aeropuerto": { tieneTienda: false, tm: "Harvey" },
-      "mareasa via rapida": { tieneTienda: false, tm: "Harvey" },
-      "dana": { tieneTienda: false, tm: "Harvey" },
-      "villa july": { tieneTienda: false, tm: "Harvey" }
+      "atlas": { station: "Atlas", tieneTienda: false, tm: "Irene" },
+      "tumba muerto": { station: "Tumba Muerto", tieneTienda: false, tm: "Belisario" },
+      "dorado": { station: "Dorado", tieneTienda: false, tm: "Maisiris" },
+      "panama": { station: "Panamá", tieneTienda: false, tm: "Maisiris" },
+      "villa de la fuente": { station: "Villa de la Fuente", tieneTienda: false, tm: "Irene" },
+      "villa de de la fuente": { station: "Villa de la Fuente", tieneTienda: false, tm: "Irene" },
+      "morelos": { station: "Morelos", tieneTienda: false, tm: "Maisiris" },
+      "via bolivar": { station: "Vía Bolívar", tieneTienda: false, tm: "Belisario" },
+      "milla 1": { station: "Milla 1", tieneTienda: false, tm: "Belisario" },
+      "las cumbres": { station: "Las Cumbres", tieneTienda: false, tm: "Irene" },
+      "panama norte": { station: "Panamá Norte", tieneTienda: false, tm: "Belisario" },
+      "porta norte": { station: "Porta Norte", tieneTienda: false, tm: "Belisario" },
+      "pedregal": { station: "Pedregal", tieneTienda: false, tm: "Irene" },
+      "villa lobos": { station: "Villa Lobos", tieneTienda: false, tm: "Maisiris" },
+      "dorada park": { station: "Dorada Park", tieneTienda: false, tm: "Maisiris" },
+      "los pueblos": { station: "Los Pueblos", tieneTienda: false, tm: "Irene" },
+      "juan diaz": { station: "Juan Díaz", tieneTienda: false, tm: "Maisiris" },
+      "channis": { station: "Chanis", tieneTienda: false, tm: "Maisiris" },
+      "chanis": { station: "Chanis", tieneTienda: false, tm: "Maisiris" },
+      "el trebol": { station: "El Trébol", tieneTienda: false, tm: "Irene" },
+      "hacienda santa fe": { station: "Hacienda Santa Fe", tieneTienda: false, tm: "Maisiris" },
+      "sabanitas": { station: "Sabanitas", tieneTienda: false, tm: "Belisario" },
+      "cativa": { station: "Cativá", tieneTienda: false, tm: "Belisario" },
+      "aeropuerto": { station: "Aeropuerto", tieneTienda: false, tm: "Irene" },
+      "aeropuerto bern": { station: "Aeropuerto Bern", tieneTienda: false, tm: "Irene" },
+      "torremolinos": { station: "Torremolinos", tieneTienda: false, tm: "Irene" },
+      "santiago": { station: "Santiago", tieneTienda: false, tm: "Harvey" },
+      "urraca": { station: "Urraca", tieneTienda: false, tm: "Harvey" },
+      "internacional": { station: "Internacional", tieneTienda: false, tm: "Harvey" },
+      "atalaya": { station: "Atalaya", tieneTienda: false, tm: "Harvey" },
+      "parita": { station: "Parita", tieneTienda: false, tm: "Harvey" },
+      "chitre": { station: "Chitré", tieneTienda: false, tm: "Harvey" },
+      "cubita": { station: "Cubita", tieneTienda: false, tm: "Harvey" },
+      "mama oly": { station: "Mamá Oly", tieneTienda: false, tm: "Harvey" },
+      "el roble": { station: "El Roble", tieneTienda: false, tm: "Harvey" },
+      "aguadulce on d go": { station: "Aguadulce On D Go", tieneTienda: false, tm: "Harvey" },
+      "aguadulce otg": { station: "Aguadulce OTG", tieneTienda: false, tm: "Harvey" },
+      "anton": { station: "Antón", tieneTienda: false, tm: "Harvey" },
+      "la ermita": { station: "La Ermita", tieneTienda: false, tm: "Harvey" },
+      "coronado": { station: "Coronado", tieneTienda: false, tm: "Belisario" },
+      "espave": { station: "Espavé", tieneTienda: false, tm: "Irene" },
+      "capira": { station: "Capira", tieneTienda: false, tm: "Irene" },
+      "speedway": { station: "Speedway", tieneTienda: false, tm: "Irene" },
+      "la mitra": { station: "La Mitra", tieneTienda: false, tm: "Belisario" },
+      "la mitre": { station: "La Mitre", tieneTienda: false, tm: "Belisario" },
+      "el coco": { station: "El Coco", tieneTienda: false, tm: "Maisiris" },
+      "chorrera el coco": { station: "Chorrera El Coco", tieneTienda: false, tm: "Irene" },
+      "eddi": { station: "Eddi", tieneTienda: false, tm: "Irene" },
+      "chorrera eddie": { station: "Chorrera Eddie", tieneTienda: false, tm: "Irene" },
+      "las mendozas": { station: "Las Mendozas", tieneTienda: false, tm: "Irene" },
+      "on the go chorrera": { station: "On The Go Chorrera", tieneTienda: false, tm: "Irene" },
+      "chorrera otg": { station: "Chorrera OTG", tieneTienda: false, tm: "Irene" },
+      "valle hermoso": { station: "Valle Hermoso", tieneTienda: false, tm: "Irene" },
+      "vacamonte": { station: "Vacamonte", tieneTienda: false, tm: "Irene" },
+      "vacamonte 2": { station: "Vacamonte 2", tieneTienda: false, tm: "Irene" },
+      "vista alegre": { station: "Vista Alegre", tieneTienda: false, tm: "Irene" },
+      "burunga": { station: "Burunga", tieneTienda: false, tm: "Irene" },
+      "arraijan": { station: "Arraiján", tieneTienda: false, tm: "Irene" },
+      "autopista": { station: "Autopista", tieneTienda: false, tm: "Irene" },
+      "david interboquete": { station: "David Interboquete", tieneTienda: false, tm: "Harvey" },
+      "santa cruz": { station: "Santa Cruz", tieneTienda: false, tm: "Harvey" },
+      "algarrobos 1": { station: "Algarrobos 1", tieneTienda: false, tm: "Harvey" },
+      "algarrobos 2": { station: "Algarrobos 2", tieneTienda: false, tm: "Harvey" },
+      "coquito": { station: "Coquito", tieneTienda: false, tm: "Harvey" },
+      "frontera": { station: "Frontera", tieneTienda: false, tm: "Harvey" },
+      "frontera 2": { station: "Frontera 2", tieneTienda: false, tm: "Harvey" },
+      "cuervito": { station: "Cuervito", tieneTienda: false, tm: "Harvey" },
+      "bugaba": { station: "Bugaba", tieneTienda: false, tm: "Harvey" },
+      "santa marta": { station: "Santa Marta", tieneTienda: false, tm: "Harvey" },
+      "sahary": { station: "Sahary", tieneTienda: false, tm: "Harvey" },
+      "estacion puma sahary": { station: "Estación Puma Sahary", tieneTienda: false, tm: "Harvey" },
+      "tierras altas": { station: "Tierras Altas", tieneTienda: false, tm: "Harvey" },
+      "volcan": { station: "Volcán", tieneTienda: false, tm: "Harvey" },
+      "la riviera": { station: "La Riviera", tieneTienda: false, tm: "Harvey" },
+      "david central": { station: "David Central", tieneTienda: false, tm: "Harvey" },
+      "david via aeropuerto": { station: "David Vía Aeropuerto", tieneTienda: false, tm: "Harvey" },
+      "mareasa via rapida": { station: "Mareasa Vía Rápida", tieneTienda: false, tm: "Harvey" },
+      "dana": { station: "Dana", tieneTienda: false, tm: "Harvey" },
+      "villa july": { station: "Villa July", tieneTienda: false, tm: "Harvey" }
     };
 
     let lastBatchResult = null;
@@ -571,7 +576,10 @@
     const detailPager = document.getElementById("detailPager");
 
     function normalizeText(str) {
-      return (str || "").replace(/\s+/g, " ").trim();
+      return (str || "")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s|•·\-–—:]+|[\s|•·\-–—:]+$/g, "")
+        .trim();
     }
 
     function escapeHtml(str) {
@@ -602,6 +610,30 @@
         .trim();
     }
 
+    function cleanFileNameToStation(fileName) {
+      return normalizeText(
+        String(fileName || "")
+          .replace(/^Auditor[ií]a\s+de\s+Imagen\s*[-–—]\s*/i, "")
+          .replace(/^Auditor[ií]a\s+Puma\s+Energy\s*[-–—]\s*/i, "")
+          .replace(/^Informe\s+(?:de\s+Auditor[ií]a\s*[-–—]?\s*)?/i, "")
+          .replace(/\s*\([^)]*202\d[^)]*\)\s*/g, " ")
+          .replace(/\.pdf$/i, "")
+          .replace(/[_]+/g, " ")
+      );
+    }
+
+    function findCatalogEntry(candidate) {
+      const key = normalizeStationKey(candidate);
+      if (!key) return null;
+      if (STATION_CATALOG[key]) return STATION_CATALOG[key];
+      for (const [k, meta] of Object.entries(STATION_CATALOG)) {
+        if (key === k || (key.length > 4 && (key.includes(k) || k.includes(key)))) {
+          return meta;
+        }
+      }
+      return null;
+    }
+
     function parseFraction(raw) {
       const m = (raw || "").match(/(\d+)\s*\/\s*(\d+)/);
       if (!m) return { obtenido: null, maximo: null };
@@ -622,26 +654,22 @@
     }
 
     function lookupStationMetadata(stationName, categorias) {
-      const key = normalizeStationKey(stationName);
       const detectedTienda = detectTiendaFromCategories(categorias);
+      const entry = findCatalogEntry(stationName);
 
-      if (STATION_CATALOG[key]) {
+      if (entry) {
         return {
-          tieneTienda: detectedTienda !== null ? detectedTienda : STATION_CATALOG[key].tieneTienda,
-          tm: STATION_CATALOG[key].tm
+          station: entry.station,
+          tieneTienda: detectedTienda !== null ? detectedTienda : entry.tieneTienda,
+          tm: entry.tm
         };
       }
 
-      for (const [k, meta] of Object.entries(STATION_CATALOG)) {
-        if (key === k || (key.length > 4 && (key.includes(k) || k.includes(key)))) {
-          return {
-            tieneTienda: detectedTienda !== null ? detectedTienda : meta.tieneTienda,
-            tm: meta.tm
-          };
-        }
-      }
-
-      return { tieneTienda: Boolean(detectedTienda), tm: "—" };
+      return {
+        station: stationName,
+        tieneTienda: Boolean(detectedTienda),
+        tm: "—"
+      };
     }
 
     function isNonAuditorComment(text) {
@@ -778,9 +806,15 @@
     function isInvalidStationName(val) {
       const v = normalizeText(val);
       if (!v) return true;
-      if ((v.match(/[a-záéíóúÁÉÍÓÚñÑ]/g) || []).length < 2) return true;
+      if (v.length < 3 || v.length > 48) return true;
+      if ((v.match(/[a-záéíóúÁÉÍÓÚñÑ]/g) || []).length < 3) return true;
+      if (/^[a-záéíóúñ]/.test(v)) return true;
+
       return (
         /^(?:Estaci[oó]n(?:\s+de\s+Servicio)?|Encargado\s*\/\s*Cliente|Cliente\s*\/\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?|C[oó]digo\s+de\s+Visita|Estado\s+General|RESULTADO\s+GLOBAL)\b/i.test(v) ||
+        /Auditor[ií]a\s+Puma\s+Energy/i.test(v) ||
+        /\(\s*(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)/i.test(v) ||
+        /(?:amientos?\s*[:;,]|despintad[oa]s?|manchad[oa]s?|mal\s+estado|observaci[oó]n|sin\s+penalizaci[oó]n|estacionamiento|bordillos?|aceras?|surtidor(?:es)?|letrero|canopy|ba[ñn]o|tienda|uniforme|pts?\b|\(\s*-\s*\d+)/i.test(v) ||
         /\bpts\s+obtenidos\b/i.test(v) ||
         /\bpts\s+totales\b/i.test(v) ||
         /^\d+\s*\/\s*\d+/.test(v) ||
@@ -789,43 +823,42 @@
     }
 
     function extractStationName(lines, singleline, fileName) {
-      const fallbackFile = fileName
-        .replace(/^Auditor[ií]a\s+de\s+Imagen\s*-\s*/i, "")
-        .replace(/^Informe\s+/i, "")
-        .replace(/\.pdf$/i, "")
-        .trim();
+      const fromFile = cleanFileNameToStation(fileName);
+      const fileCatalog = findCatalogEntry(fromFile);
+      if (fileCatalog) return fileCatalog.station;
 
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const m = line.match(/\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*(.*)$/i);
+      const headerLines = (lines || []).slice(0, 25);
+      for (let i = 0; i < headerLines.length; i++) {
+        const line = headerLines[i];
+        const m = line.match(/^\s*Estaci[oó]n(?:\s+de\s+Servicio)?\s*[:\-]\s*(.*)$/i);
         if (m) {
           let candidate = normalizeText(
             m[1].split(/\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|\|)\b/i)[0]
           );
-          if (!candidate && i + 1 < lines.length) {
-            candidate = normalizeText(lines[i + 1].split("|")[0]);
+          if (!candidate && i + 1 < headerLines.length) {
+            candidate = normalizeText(headerLines[i + 1].split("|")[0]);
           }
+          const catHit = findCatalogEntry(candidate);
+          if (catHit) return catHit.station;
           if (!isInvalidStationName(candidate)) return candidate;
         }
       }
 
-      const inlineMatch = singleline.match(
-        /\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*\|?\s*([^|\n]+?)(?=\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|RESULTADO)\b|\s*\||$)/i
+      const strictInline = String(singleline || "").match(
+        /\bEstaci[oó]n\s+de\s+Servicio\s*:\s*([^|\n]{3,45}?)(?=\s+(?:Per[ií]odo|C[oó]digo|Cliente|Encargado|RESULTADO)\b|\s*\||$)/i
       );
-      if (inlineMatch && inlineMatch[1]) {
-        const candidate = normalizeText(inlineMatch[1]);
+      if (strictInline && strictInline[1]) {
+        const candidate = normalizeText(strictInline[1]);
+        const catHit = findCatalogEntry(candidate);
+        if (catHit) return catHit.station;
         if (!isInvalidStationName(candidate)) return candidate;
       }
 
-      const footerMatch = singleline.match(
-        /Estaci[oó]n\s+(.+?)(?=\s*\(Nov-Dic|\s*\([A-Z][a-z]+|\s+P[aá]gina\s+\d+|\s*\||$)/i
-      );
-      if (footerMatch && footerMatch[1]) {
-        const candidate = normalizeText(footerMatch[1]);
-        if (!isInvalidStationName(candidate)) return candidate;
+      if (!isInvalidStationName(fromFile)) {
+        return fromFile;
       }
 
-      return fallbackFile;
+      return String(fileName || "").replace(/\.pdf$/i, "").trim();
     }
 
     function extractPeriodoFlexible(lines, singleline) {
@@ -889,7 +922,7 @@
     function parseFichaResumenPdf(file, extracted) {
       const { multiline, singleline, lines } = extracted;
 
-      const estacion = extractStationName(lines, singleline, file.name);
+      const rawStation = extractStationName(lines, singleline, file.name);
       const periodo = extractPeriodoFlexible(lines, singleline);
       const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
@@ -965,7 +998,8 @@
         };
       });
 
-      const meta = lookupStationMetadata(estacion, categorias);
+      const meta = lookupStationMetadata(rawStation, categorias);
+      const estacion = meta.station;
       const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
       const observacionesResumen = buildStationObsSummary(categorias);
 
@@ -1095,6 +1129,7 @@
       });
 
       const meta = lookupStationMetadata(estacion, categorias);
+      estacion = meta.station;
       const totalObservaciones = categorias.filter((c) => c.comentarios.length > 0).length;
       const observacionesResumen = buildStationObsSummary(categorias);
 
@@ -1328,7 +1363,6 @@
 
       cancelBtn.classList.add("hidden");
 
-      // Deduplicar estaciones repetidas conservando la de mayor puntaje o mayor completitud
       const dedupMap = new Map();
       let duplicatesCount = 0;
       for (const item of rawAuditorias) {
