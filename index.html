@@ -952,7 +952,7 @@
         if (match && typeof match.index === "number") {
           const absIndex = searchCursor + match.index;
           catMatches.push({ categoria: catName, index: absIndex, length: match[0].length });
-          searchCursor = absIndex + match.0.length;
+          searchCursor = absIndex + match[0].length;
         }
       }
 
@@ -1301,10 +1301,16 @@
     }
 
     async function handleFiles(fileList) {
-      let files = Array.from(fileList || []).filter(
+      const incoming = Array.from(fileList || []);
+      if (incoming.length === 0) return;
+
+      let files = incoming.filter(
         (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
       );
-      if (files.length === 0) return;
+      if (files.length === 0) {
+        statusText.textContent = "No se detectaron archivos PDF válidos en la selección.";
+        return;
+      }
 
       let truncatedMsg = "";
       if (files.length > MAX_FILES) {
