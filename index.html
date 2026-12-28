@@ -127,6 +127,11 @@
       color: #ffffff;
     }
 
+    .btn-neutral {
+      background: #334155;
+      color: #ffffff;
+    }
+
     input[type="file"] {
       display: none;
     }
@@ -144,6 +149,24 @@
     .upload-box.dragover {
       border-color: var(--red);
       background: var(--red-soft);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      max-width: 520px;
+      height: 10px;
+      background: var(--border);
+      border-radius: 999px;
+      margin: 14px auto 0;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green), var(--red));
+      transition: width 0.2s ease;
     }
 
     .status {
@@ -227,7 +250,7 @@
     }
 
     .obs-cell {
-      max-width: 420px;
+      max-width: 440px;
       font-size: 0.85rem;
       color: var(--text);
     }
@@ -238,6 +261,7 @@
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 800;
+      white-space: nowrap;
     }
 
     .badge-ok {
@@ -271,6 +295,32 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .input-sm {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      min-width: 240px;
+    }
+
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
     .hidden {
       display: none;
     }
@@ -284,31 +334,38 @@
           <span class="dot-red"></span>
           <span class="dot-green"></span>
           <span style="font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;">
-            Puma Energy · Auditoría de Imagen
+            Puma Energy · Auditoría de Imagen (Hasta 150 Estaciones)
           </span>
         </div>
         <h1 id="mainTitle">Analizador de Auditorías de Imagen</h1>
-        <p id="mainSubtitle">Carga masiva de PDFs, ranking por formato, TM asignado y exportación Excel / PDF</p>
+        <p id="mainSubtitle">Consolidación en lote de hasta 150 PDFs y Excel: estación, tienda, TM, puntuación y comentarios del auditor</p>
       </div>
       <div class="actions">
+        <button id="cancelBtn" class="btn btn-neutral hidden" type="button">Cancelar lote</button>
         <button id="exportExcelBtn" class="btn btn-green" disabled>Exportar Excel (.xlsx)</button>
-        <button id="exportPdfBtn" class="btn btn-red" disabled>Exportar PDF</button>
+        <button id="exportPdfBtn" class="btn btn-red" disabled>Exportar PDF Consolidado</button>
       </div>
     </header>
 
     <div id="dropZone" class="upload-box">
       <p style="margin-bottom: 12px; font-weight: 600;">
-        Arrastra aquí todos los PDFs de auditoría del mes o selecciónalos en lote
+        Arrastra aquí hasta 150 PDFs de auditoría del mes o selecciónalos en lote
       </p>
-      <label for="pdfInput" class="btn btn-red">Seleccionar PDFs</label>
+      <label for="pdfInput" class="btn btn-red">Seleccionar PDFs (máx. 150)</label>
       <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple />
+      <div id="progressWrap" class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
       <div id="statusText" class="status">Ningún archivo cargado todavía.</div>
     </div>
 
     <section id="rankingSection" class="card hidden">
       <div class="card-header">
         <h2 id="rankingTitle">Ranking de Estaciones (Con Tienda y Sin Tienda)</h2>
-        <span id="summaryCount" style="color: var(--muted); font-size: 0.88rem; font-weight: 600;"></span>
+        <div class="toolbar">
+          <input id="searchInput" class="input-sm" type="search" placeholder="Buscar estación, TM o comentario..." />
+          <span id="summaryCount" style="color: var(--muted); font-size: 0.88rem; font-weight: 600;"></span>
+        </div>
       </div>
 
       <h3 class="sub-heading">Estaciones con Tienda <span id="conTiendaCount" style="color: var(--muted); font-weight: 600;"></span></h3>
@@ -318,11 +375,12 @@
             <tr>
               <th class="center">#</th>
               <th>Estación</th>
+              <th class="center">Tienda</th>
               <th>TM</th>
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
-              <th>Observaciones</th>
+              <th>Comentarios del Auditor</th>
             </tr>
           </thead>
           <tbody id="rankingConTiendaBody"></tbody>
@@ -336,11 +394,12 @@
             <tr>
               <th class="center">#</th>
               <th>Estación</th>
+              <th class="center">Tienda</th>
               <th>TM</th>
               <th class="center">Puntaje</th>
               <th class="num">%</th>
               <th class="center">Áreas c/ Obs.</th>
-              <th>Observaciones</th>
+              <th>Comentarios del Auditor</th>
             </tr>
           </thead>
           <tbody id="rankingSinTiendaBody"></tbody>
@@ -351,14 +410,20 @@
     <section id="detailSection" class="card hidden">
       <div class="card-header">
         <h2>Detalle por Estación y Categoría</h2>
+        <span id="detailMeta" style="color: var(--muted); font-size: 0.88rem; font-weight: 600;"></span>
       </div>
       <div id="detailsContainer"></div>
+      <div id="detailPager" class="pager"></div>
     </section>
   </div>
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const MAX_FILES = 150;
+    const CONCURRENCY = 4;
+    const DETAIL_PAGE_SIZE = 20;
 
     const KNOWN_CATEGORIES = [
       "Acercamiento Inicial",
@@ -479,13 +544,19 @@
     };
 
     let lastBatchResult = null;
+    let detailPage = 1;
+    let cancelRequested = false;
 
     const dropZone = document.getElementById("dropZone");
     const pdfInput = document.getElementById("pdfInput");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressBar = document.getElementById("progressBar");
     const statusText = document.getElementById("statusText");
     const mainTitle = document.getElementById("mainTitle");
     const mainSubtitle = document.getElementById("mainSubtitle");
     const rankingTitle = document.getElementById("rankingTitle");
+    const searchInput = document.getElementById("searchInput");
+    const cancelBtn = document.getElementById("cancelBtn");
     const exportExcelBtn = document.getElementById("exportExcelBtn");
     const exportPdfBtn = document.getElementById("exportPdfBtn");
     const rankingSection = document.getElementById("rankingSection");
@@ -496,9 +567,28 @@
     const summaryCount = document.getElementById("summaryCount");
     const detailSection = document.getElementById("detailSection");
     const detailsContainer = document.getElementById("detailsContainer");
+    const detailMeta = document.getElementById("detailMeta");
+    const detailPager = document.getElementById("detailPager");
 
     function normalizeText(str) {
       return (str || "").replace(/\s+/g, " ").trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizeMultiline(str) {
+      return (str || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n[ \t]+/g, "\n")
+        .replace(/\n{2,}/g, "\n")
+        .trim();
     }
 
     function normalizeStationKey(name) {
@@ -512,35 +602,46 @@
         .trim();
     }
 
+    function parseFraction(raw) {
+      const m = (raw || "").match(/(\d+)\s*\/\s*(\d+)/);
+      if (!m) return { obtenido: null, maximo: null };
+      return { obtenido: Number(m[1]), maximo: Number(m[2]) };
+    }
+
+    function detectTiendaFromCategories(categorias) {
+      const tiendaCat = (categorias || []).find((c) => c.categoria.toLowerCase() === "tienda");
+      if (!tiendaCat) return null;
+      const rawText = (tiendaCat.rawComentarios || tiendaCat.comentarios || "").toLowerCase();
+      if (/sin\s+tienda\s+evaluada|no\s+aplica\s*\/\s*sin\s+tienda/i.test(rawText)) {
+        return false;
+      }
+      const frac = parseFraction(tiendaCat.puntaje);
+      if (frac.maximo !== null && frac.maximo > 0) return true;
+      if (Number(tiendaCat.porcentaje) > 0) return true;
+      return false;
+    }
+
     function lookupStationMetadata(stationName, categorias) {
       const key = normalizeStationKey(stationName);
+      const detectedTienda = detectTiendaFromCategories(categorias);
+
       if (STATION_CATALOG[key]) {
         return {
-          tieneTienda: STATION_CATALOG[key].tieneTienda,
+          tieneTienda: detectedTienda !== null ? detectedTienda : STATION_CATALOG[key].tieneTienda,
           tm: STATION_CATALOG[key].tm
         };
       }
 
       for (const [k, meta] of Object.entries(STATION_CATALOG)) {
         if (key === k || (key.length > 4 && (key.includes(k) || k.includes(key)))) {
-          return { tieneTienda: meta.tieneTienda, tm: meta.tm };
+          return {
+            tieneTienda: detectedTienda !== null ? detectedTienda : meta.tieneTienda,
+            tm: meta.tm
+          };
         }
       }
 
-      const tiendaCat = (categorias || []).find(
-        (c) => c.categoria.toLowerCase() === "tienda"
-      );
-      const fallbackTienda = tiendaCat ? Number(tiendaCat.porcentaje) > 0 : false;
-      return { tieneTienda: fallbackTienda, tm: "—" };
-    }
-
-    function normalizeMultiline(str) {
-      return (str || "")
-        .replace(/\r\n/g, "\n")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n[ \t]+/g, "\n")
-        .replace(/\n{2,}/g, "\n")
-        .trim();
+      return { tieneTienda: Boolean(detectedTienda), tm: "—" };
     }
 
     function isNonAuditorComment(text) {
@@ -568,14 +669,13 @@
       let cleaned = normalizeText(rawComment);
       if (!cleaned) return "";
 
-      // Cortar pies de página y totales finales
       cleaned = cleaned
         .replace(/\bTOTAL\s+AUDITOR[IÍ]A\b[\s\S]*$/i, "")
         .replace(/Puma\s+Energy\s+Panam[aá][\s\S]*$/i, "")
         .replace(/P[aá]gina\s+\d+\s+de\s+\d+[\s\S]*$/i, "")
+        .replace(/PLAN\s+DE\s+ACCI[ÓO]N[\s\S]*$/i, "")
         .trim();
 
-      // Si se coló la siguiente categoría numerada al final, recortar ahí
       for (let i = 1; i <= KNOWN_CATEGORIES.length; i++) {
         const catEscaped = KNOWN_CATEGORIES[i - 1]
           .replace(/\s+/g, "\\s+")
@@ -584,7 +684,6 @@
         cleaned = cleaned.replace(nextCatCut, "").trim();
       }
 
-      // Quitar prefijos numéricos de lista o fracciones que se pegan al inicio (ej. "5. %", "10.", "0/0 N/A")
       cleaned = cleaned
         .replace(/^(?:\d+\s*\.\s*)+/g, "")
         .replace(/^(?:[-—]\s*)?(?:0\s*\/\s*0\s*)?(?:N\/A|\d+(?:\.\d+)?\s*%)\s*/i, "")
@@ -599,7 +698,6 @@
         .replace(/\s{2,}/g, " ")
         .trim();
 
-      // Evaluar oración por oración y descartar frases estándar de cumplimiento
       const parts = cleaned
         .split(/(?<=\.)\s+/)
         .map((s) => s.replace(/^(?:\d+\s*\.\s*)+/, "").trim())
@@ -619,12 +717,6 @@
       }
 
       return cleaned;
-    }
-
-    function parseFraction(raw) {
-      const m = (raw || "").match(/(\d+)\s*\/\s*(\d+)/);
-      if (!m) return { obtenido: null, maximo: null };
-      return { obtenido: Number(m[1]), maximo: Number(m[2]) };
     }
 
     function getGeneralPeriod(auditorias) {
@@ -648,27 +740,34 @@
 
     async function extractPdfPagesText(file) {
       const buffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      const loadingTask = pdfjsLib.getDocument({ data: buffer });
+      const pdf = await loadingTask.promise;
       const pageLines = [];
 
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        const rows = new Map();
+      try {
+        for (let p = 1; p <= pdf.numPages; p++) {
+          if (cancelRequested) break;
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const rows = new Map();
 
-        for (const item of content.items) {
-          if (!item.str || !item.str.trim()) continue;
-          const y = Math.round(item.transform[5] / 3) * 3;
-          const x = item.transform[4];
-          if (!rows.has(y)) rows.set(y, []);
-          rows.get(y).push({ x, text: item.str.trim() });
-        }
+          for (const item of content.items) {
+            if (!item.str || !item.str.trim()) continue;
+            const y = Math.round(item.transform[5] / 3) * 3;
+            const x = item.transform[4];
+            if (!rows.has(y)) rows.set(y, []);
+            rows.get(y).push({ x, text: item.str.trim() });
+          }
 
-        const sortedYs = Array.from(rows.keys()).sort((a, b) => b - a);
-        for (const y of sortedYs) {
-          const row = rows.get(y).sort((a, b) => a.x - b.x);
-          pageLines.push(row.map((i) => i.text).join(" "));
+          const sortedYs = Array.from(rows.keys()).sort((a, b) => b - a);
+          for (const y of sortedYs) {
+            const row = rows.get(y).sort((a, b) => a.x - b.x);
+            pageLines.push(row.map((i) => i.text).join(" "));
+          }
+          page.cleanup();
         }
+      } finally {
+        await pdf.destroy();
       }
 
       const multiline = normalizeMultiline(pageLines.join("\n"));
@@ -679,8 +778,7 @@
     function isInvalidStationName(val) {
       const v = normalizeText(val);
       if (!v) return true;
-      // Debe tener al menos 2 letras para evitar puntos sueltos "." o símbolos
-      if ((v.match(/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/g) || []).length < 2) return true;
+      if ((v.match(/[a-záéíóúÁÉÍÓÚñÑ]/g) || []).length < 2) return true;
       return (
         /^(?:Estaci[oó]n(?:\s+de\s+Servicio)?|Encargado\s*\/\s*Cliente|Cliente\s*\/\s*Encargado|Encargado|Cliente|Per[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?|C[oó]digo\s+de\s+Visita|Estado\s+General|RESULTADO\s+GLOBAL)\b/i.test(v) ||
         /\bpts\s+obtenidos\b/i.test(v) ||
@@ -697,18 +795,22 @@
         .replace(/\.pdf$/i, "")
         .trim();
 
-      for (const line of lines) {
-        const m = line.match(/\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*(.+)$/i);
-        if (m && m[1]) {
-          const candidate = normalizeText(
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const m = line.match(/\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*(.*)$/i);
+        if (m) {
+          let candidate = normalizeText(
             m[1].split(/\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|\|)\b/i)[0]
           );
+          if (!candidate && i + 1 < lines.length) {
+            candidate = normalizeText(lines[i + 1].split("|")[0]);
+          }
           if (!isInvalidStationName(candidate)) return candidate;
         }
       }
 
       const inlineMatch = singleline.match(
-        /\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*([^|\n]+?)(?=\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|RESULTADO)\b|\s*\||$)/i
+        /\bEstaci[oó]n(?:\s+de\s+Servicio)?\s*:?\s*\|?\s*([^|\n]+?)(?=\s+(?:Per[ií]odo(?:\s+Evaluado)?|C[oó]digo\s+de\s+Visita|Cliente|Encargado|RESULTADO)\b|\s*\||$)/i
       );
       if (inlineMatch && inlineMatch[1]) {
         const candidate = normalizeText(inlineMatch[1]);
@@ -716,7 +818,7 @@
       }
 
       const footerMatch = singleline.match(
-        /\|\s*Estaci[oó]n\s+(.+?)(?=\s+P[aá]gina\s+\d+|\s*\||$)/i
+        /Estaci[oó]n\s+(.+?)(?=\s*\(Nov-Dic|\s*\([A-Z][a-z]+|\s+P[aá]gina\s+\d+|\s*\||$)/i
       );
       if (footerMatch && footerMatch[1]) {
         const candidate = normalizeText(footerMatch[1]);
@@ -727,13 +829,17 @@
     }
 
     function extractPeriodoFlexible(lines, singleline) {
-      for (const line of lines) {
-        const m = line.match(/\bPer[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?\s*:?\s*(.+)$/i);
-        if (m && m[1]) {
-          const candidate = normalizeText(
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const m = line.match(/\bPer[ií]odo(?:\s+(?:Evaluado|de\s+Auditor[ií]a))?\s*:?\s*(.*)$/i);
+        if (m) {
+          let candidate = normalizeText(
             m[1].split(/\s+(?:C[oó]digo\s+de\s+Visita|Cliente|Encargado|Estaci[oó]n|\|)\b/i)[0]
           );
-          if (candidate && !/^(?:C[oó]digo|Cliente|Encargado|Estaci[oó]n)/i.test(candidate)) {
+          if (!candidate && i + 1 < lines.length) {
+            candidate = normalizeText(lines[i + 1].split("|")[0]);
+          }
+          if (candidate && !/^(?:C[oó]digo|Cliente|Encargado|Estaci[oó]n|Estado)/i.test(candidate)) {
             return candidate;
           }
         }
@@ -788,6 +894,7 @@
       const porcentajeTotal = extractResultadoGlobalPct(singleline, multiline);
 
       const fracMatch =
+        singleline.match(/(\d+\s*\/\s*\d+)\s*pts\s+obtenidos/i) ||
         singleline.match(/RESULTADO\s+GLOBAL(?:\s+AUDITOR[IÍ]A)?.*?(\d+\s*\/\s*\d+)/i) ||
         singleline.match(/TOTAL\s+AUDITOR[IÍ]A\s+DE\s+IMAGEN\s+(\d+\s*\/\s*\d+)/i);
       const puntajeTotalTexto = fracMatch ? normalizeText(fracMatch[1]) : `${porcentajeTotal.toFixed(2)}%`;
@@ -831,12 +938,19 @@
           porcentaje = /n\/a/i.test(pctToken) ? 0 : Number(pctToken.replace("%", ""));
           rawObs = normalizeText(scorePctMatch[3]);
         } else {
-          const fracOnly = rawBlock.match(/^(\d+\s*\/\s*\d+)\s*(.*)$/);
-          if (fracOnly) {
-            puntaje = normalizeText(fracOnly[1]);
-            rawObs = normalizeText(fracOnly[2]);
+          const naMatch = rawBlock.match(/^N\/A\s*(.*)$/i);
+          if (naMatch) {
+            puntaje = "N/A";
+            porcentaje = 0;
+            rawObs = normalizeText(naMatch[1]);
           } else {
-            rawObs = rawBlock;
+            const fracOnly = rawBlock.match(/^(\d+\s*\/\s*\d+)\s*(.*)$/);
+            if (fracOnly) {
+              puntaje = normalizeText(fracOnly[1]);
+              rawObs = normalizeText(fracOnly[2]);
+            } else {
+              rawObs = rawBlock;
+            }
           }
         }
 
@@ -846,6 +960,7 @@
           categoria: pos.categoria,
           puntaje,
           porcentaje,
+          rawComentarios: rawObs,
           comentarios
         };
       });
@@ -857,9 +972,11 @@
       return {
         archivo: file.name,
         estacion,
+        stationKey: normalizeStationKey(estacion),
         tm: meta.tm,
         periodo,
         tieneTienda: meta.tieneTienda,
+        tiendaTexto: meta.tieneTienda ? "Sí" : "No",
         formato: meta.tieneTienda ? "Con Tienda" : "Sin Tienda",
         puntajeTotalTexto,
         obtenidoTotal,
@@ -961,6 +1078,7 @@
           comentarios = rest;
         }
 
+        const rawComentarios = comentarios;
         comentarios = comentarios
           .replace(new RegExp(`${estacion}\\s*-\\s*${periodo}.*$`, "i"), "")
           .trim();
@@ -971,6 +1089,7 @@
           categoria: pos.categoria,
           puntaje,
           porcentaje,
+          rawComentarios,
           comentarios
         };
       });
@@ -982,9 +1101,11 @@
       return {
         archivo: file.name,
         estacion,
+        stationKey: normalizeStationKey(estacion),
         tm: meta.tm,
         periodo,
         tieneTienda: meta.tieneTienda,
+        tiendaTexto: meta.tieneTienda ? "Sí" : "No",
         formato: meta.tieneTienda ? "Con Tienda" : "Sin Tienda",
         puntajeTotalTexto,
         obtenidoTotal,
@@ -1017,58 +1138,55 @@
 
     function buildRankingRowsHtml(list) {
       if (!list.length) {
-        return `<tr><td colspan="7" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
+        return `<tr><td colspan="8" class="center" style="color: var(--muted);">Sin estaciones en este grupo.</td></tr>`;
       }
       return list
         .map(
           (r, i) => `
           <tr>
             <td class="center"><strong>#${i + 1}</strong></td>
-            <td><strong>${r.estacion}</strong></td>
-            <td>${r.tm || "—"}</td>
-            <td class="center">${r.puntajeTotalTexto}</td>
+            <td><strong>${escapeHtml(r.estacion)}</strong></td>
+            <td class="center"><span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">${r.tiendaTexto}</span></td>
+            <td>${escapeHtml(r.tm || "—")}</td>
+            <td class="center">${escapeHtml(r.puntajeTotalTexto)}</td>
             <td class="num"><span class="badge ${getBadgeClass(r.porcentajeTotal)}">${r.porcentajeTotal.toFixed(2)}%</span></td>
             <td class="center">${r.totalObservaciones}</td>
-            <td class="obs-cell">${r.observacionesResumen || "<span style='color: var(--muted);'>—</span>"}</td>
+            <td class="obs-cell">${r.observacionesResumen ? escapeHtml(r.observacionesResumen) : "<span style='color: var(--muted);'>—</span>"}</td>
           </tr>`
         )
         .join("");
     }
 
-    function renderResults(data) {
-      lastBatchResult = data;
-      const hasData = data.ranking.length > 0;
-      exportExcelBtn.disabled = !hasData;
-      exportPdfBtn.disabled = !hasData;
+    function getFilteredRanking() {
+      if (!lastBatchResult) return [];
+      const q = normalizeText(searchInput.value).toLowerCase();
+      if (!q) return lastBatchResult.ranking;
+      return lastBatchResult.ranking.filter((r) =>
+        [r.estacion, r.tm, r.formato, r.observacionesResumen]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      );
+    }
 
-      const periodoGeneral = data.periodoGeneral || "General";
-      mainTitle.textContent = `Analizador de Auditorías de Imagen · ${periodoGeneral}`;
-      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, TM asignado y exportación Excel / PDF`;
-      rankingTitle.textContent = `Ranking de Estaciones (${periodoGeneral})`;
+    function renderDetailPage(filteredRanking) {
+      const totalPages = Math.max(1, Math.ceil(filteredRanking.length / DETAIL_PAGE_SIZE));
+      if (detailPage > totalPages) detailPage = totalPages;
+      const start = (detailPage - 1) * DETAIL_PAGE_SIZE;
+      const slice = filteredRanking.slice(start, start + DETAIL_PAGE_SIZE);
 
-      rankingSection.classList.remove("hidden");
-      detailSection.classList.remove("hidden");
+      detailMeta.textContent = `Mostrando ${slice.length} de ${filteredRanking.length} estación(es) · Página ${detailPage} / ${totalPages}`;
 
-      const conTienda = data.ranking.filter((r) => r.tieneTienda);
-      const sinTienda = data.ranking.filter((r) => !r.tieneTienda);
-
-      summaryCount.textContent = `${data.ranking.length} estación(es) (${conTienda.length} con tienda · ${sinTienda.length} sin tienda)`;
-      conTiendaCount.textContent = `(${conTienda.length})`;
-      sinTiendaCount.textContent = `(${sinTienda.length})`;
-
-      rankingConTiendaBody.innerHTML = buildRankingRowsHtml(conTienda);
-      rankingSinTiendaBody.innerHTML = buildRankingRowsHtml(sinTienda);
-
-      detailsContainer.innerHTML = data.ranking
+      detailsContainer.innerHTML = slice
         .map(
           (r) => `
           <div class="station-detail">
             <div class="station-detail-top">
               <div>
-                <strong>${r.estacion}</strong> · TM: <strong>${r.tm || "—"}</strong> <span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">${r.formato}</span>
+                <strong>${escapeHtml(r.estacion)}</strong> · TM: <strong>${escapeHtml(r.tm || "—")}</strong> <span class="badge ${r.tieneTienda ? "badge-ok" : "badge-warn"}">Tienda: ${r.tiendaTexto}</span>
               </div>
               <div>
-                Resultado Global: <strong>${r.porcentajeTotal.toFixed(2)}%</strong> (${r.puntajeTotalTexto})
+                Resultado Global: <strong>${r.porcentajeTotal.toFixed(2)}%</strong> (${escapeHtml(r.puntajeTotalTexto)})
               </div>
             </div>
             <div class="table-wrap">
@@ -1086,10 +1204,10 @@
                     .map(
                       (c) => `
                       <tr>
-                        <td>${c.categoria}</td>
-                        <td class="center">${c.puntaje}</td>
+                        <td>${escapeHtml(c.categoria)}</td>
+                        <td class="center">${escapeHtml(c.puntaje)}</td>
                         <td class="num">${c.porcentaje.toFixed(2)}%</td>
-                        <td>${c.comentarios || "<span style='color: var(--muted);'>—</span>"}</td>
+                        <td>${c.comentarios ? escapeHtml(c.comentarios) : "<span style='color: var(--muted);'>—</span>"}</td>
                       </tr>`
                     )
                     .join("")}
@@ -1099,22 +1217,134 @@
           </div>`
         )
         .join("");
+
+      detailPager.innerHTML = `
+        <span>Detalle paginado para mantener fluidez con hasta 150 estaciones.</span>
+        <div class="actions">
+          <button id="prevDetailBtn" class="btn btn-neutral" ${detailPage <= 1 ? "disabled" : ""}>Anterior</button>
+          <button id="nextDetailBtn" class="btn btn-neutral" ${detailPage >= totalPages ? "disabled" : ""}>Siguiente</button>
+        </div>
+      `;
+
+      document.getElementById("prevDetailBtn")?.addEventListener("click", () => {
+        detailPage = Math.max(1, detailPage - 1);
+        renderDetailPage(getFilteredRanking());
+      });
+      document.getElementById("nextDetailBtn")?.addEventListener("click", () => {
+        detailPage = Math.min(totalPages, detailPage + 1);
+        renderDetailPage(getFilteredRanking());
+      });
+    }
+
+    function renderResults(data) {
+      lastBatchResult = data;
+      detailPage = 1;
+      const hasData = data.ranking.length > 0;
+      exportExcelBtn.disabled = !hasData;
+      exportPdfBtn.disabled = !hasData;
+
+      const periodoGeneral = data.periodoGeneral || "General";
+      mainTitle.textContent = `Analizador de Auditorías de Imagen · ${periodoGeneral}`;
+      mainSubtitle.textContent = `Período: ${periodoGeneral} · Ranking por formato, TM asignado y exportación Excel / PDF`;
+      rankingTitle.textContent = `Ranking de Estaciones (${periodoGeneral})`;
+
+      rankingSection.classList.remove("hidden");
+      detailSection.classList.remove("hidden");
+
+      const filtered = getFilteredRanking();
+      const conTienda = filtered.filter((r) => r.tieneTienda);
+      const sinTienda = filtered.filter((r) => !r.tieneTienda);
+
+      summaryCount.textContent = `${filtered.length} de ${data.ranking.length} estación(es) (${conTienda.length} con tienda · ${sinTienda.length} sin tienda)`;
+      conTiendaCount.textContent = `(${conTienda.length})`;
+      sinTiendaCount.textContent = `(${sinTienda.length})`;
+
+      rankingConTiendaBody.innerHTML = buildRankingRowsHtml(conTienda);
+      rankingSinTiendaBody.innerHTML = buildRankingRowsHtml(sinTienda);
+
+      renderDetailPage(filtered);
     }
 
     async function handleFiles(fileList) {
-      const files = Array.from(fileList || []).filter(
+      let files = Array.from(fileList || []).filter(
         (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
       );
       if (files.length === 0) return;
 
-      statusText.textContent = `Procesando ${files.length} archivo(s) PDF...`;
-
-      const auditorias = [];
-      for (const file of files) {
-        const parsed = await parseAuditPdf(file);
-        auditorias.push(parsed);
+      let truncatedMsg = "";
+      if (files.length > MAX_FILES) {
+        files = files.slice(0, MAX_FILES);
+        truncatedMsg = ` (Se limitó a los primeros ${MAX_FILES} archivos).`;
       }
 
+      cancelRequested = false;
+      cancelBtn.classList.remove("hidden");
+      exportExcelBtn.disabled = true;
+      exportPdfBtn.disabled = true;
+      progressWrap.style.display = "block";
+      progressBar.style.width = "0%";
+
+      const startedAt = performance.now();
+      const rawAuditorias = [];
+      let completed = 0;
+      let cursor = 0;
+
+      async function worker() {
+        while (cursor < files.length && !cancelRequested) {
+          const idx = cursor++;
+          const file = files[idx];
+          try {
+            const parsed = await parseAuditPdf(file);
+            rawAuditorias.push(parsed);
+          } catch (err) {
+            rawAuditorias.push({
+              archivo: file.name,
+              estacion: file.name.replace(/\.pdf$/i, ""),
+              stationKey: normalizeStationKey(file.name),
+              tm: "—",
+              periodo: "Sin período",
+              tieneTienda: false,
+              tiendaTexto: "No",
+              formato: "Sin Tienda",
+              puntajeTotalTexto: "0/0",
+              obtenidoTotal: 0,
+              maximoTotal: 0,
+              porcentajeTotal: 0,
+              totalObservaciones: 0,
+              observacionesResumen: `Error al leer PDF: ${err?.message || "archivo no legible"}`,
+              categorias: []
+            });
+          } finally {
+            completed++;
+            const pct = Math.round((completed / files.length) * 100);
+            progressBar.style.width = `${pct}%`;
+            statusText.textContent = `Procesando ${completed} / ${files.length} PDF(s)...${truncatedMsg}`;
+          }
+        }
+      }
+
+      const workers = Array.from({ length: Math.min(CONCURRENCY, files.length) }, worker);
+      await Promise.all(workers);
+
+      cancelBtn.classList.add("hidden");
+
+      // Deduplicar estaciones repetidas conservando la de mayor puntaje o mayor completitud
+      const dedupMap = new Map();
+      let duplicatesCount = 0;
+      for (const item of rawAuditorias) {
+        const key = item.stationKey || normalizeStationKey(item.estacion);
+        if (!dedupMap.has(key)) {
+          dedupMap.set(key, item);
+        } else {
+          duplicatesCount++;
+          const prev = dedupMap.get(key);
+          if (item.categorias.length >= prev.categorias.length && item.porcentajeTotal >= prev.porcentajeTotal) {
+            dedupMap.set(key, item);
+          }
+        }
+      }
+
+      const auditorias = Array.from(dedupMap.values());
       const periodoGeneral = getGeneralPeriod(auditorias);
 
       const ranking = [...auditorias].sort((a, b) => {
@@ -1124,7 +1354,11 @@
       });
 
       renderResults({ auditorias, ranking, periodoGeneral });
-      statusText.textContent = `Listo: ${auditorias.length} reporte(s) unificado(s).`;
+
+      const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
+      const dupNote = duplicatesCount > 0 ? ` · ${duplicatesCount} duplicado(s) consolidado(s)` : "";
+      const cancelNote = cancelRequested ? " (cancelado parcialmente)" : "";
+      statusText.textContent = `Listo en ${elapsed}s: ${auditorias.length} estación(es) consolidada(s)${dupNote}${cancelNote}.${truncatedMsg}`;
     }
 
     function exportExcel() {
@@ -1136,15 +1370,20 @@
       const rankingRows = lastBatchResult.ranking.map((r, idx) => ({
         Posicion: idx + 1,
         Estacion: r.estacion,
-        TM: r.tm || "—",
+        Tiene_Tienda: r.tiendaTexto,
         Formato: r.formato,
+        TM: r.tm || "—",
         Periodo: periodoGeneral,
         Puntaje_Total: r.puntajeTotalTexto,
         Porcentaje: Number(r.porcentajeTotal.toFixed(2)),
         Areas_Con_Observaciones: r.totalObservaciones,
-        Observaciones: r.observacionesResumen || ""
+        Comentarios_Auditor: r.observacionesResumen || ""
       }));
       const wsRanking = XLSX.utils.json_to_sheet(rankingRows);
+      wsRanking["!cols"] = [
+        { wch: 9 }, { wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 14 },
+        { wch: 16 }, { wch: 14 }, { wch: 11 }, { wch: 14 }, { wch: 65 }
+      ];
       XLSX.utils.book_append_sheet(wb, wsRanking, "Ranking");
 
       const detailRows = [];
@@ -1152,8 +1391,8 @@
         for (const c of r.categorias) {
           detailRows.push({
             Estacion: r.estacion,
+            Tiene_Tienda: r.tiendaTexto,
             TM: r.tm || "—",
-            Formato: r.formato,
             Categoria: c.categoria,
             Puntaje: c.puntaje,
             Porcentaje: Number(c.porcentaje.toFixed(2)),
@@ -1162,6 +1401,9 @@
         }
       }
       const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+      wsDetail["!cols"] = [
+        { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 28 }, { wch: 12 }, { wch: 11 }, { wch: 65 }
+      ];
       XLSX.utils.book_append_sheet(wb, wsDetail, "Detalle_Areas");
 
       XLSX.writeFile(wb, "informe_auditorias_puma_energy.xlsx");
@@ -1177,80 +1419,166 @@
       const conTienda = lastBatchResult.ranking.filter((r) => r.tieneTienda);
       const sinTienda = lastBatchResult.ranking.filter((r) => !r.tieneTienda);
 
-      doc.setFillColor(220, 38, 38);
-      doc.rect(0, 0, 595.28, 8, "F");
-      doc.setFillColor(22, 163, 74);
-      doc.rect(0, 8, 595.28, 4, "F");
+      function drawHeader(title, subtitle) {
+        doc.setFillColor(220, 38, 38);
+        doc.rect(0, 0, 595.28, 8, "F");
+        doc.setFillColor(22, 163, 74);
+        doc.rect(0, 8, 595.28, 4, "F");
 
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.setTextColor(17, 24, 39);
-      doc.text(`INFORME CONSOLIDADO DE AUDITORÍA DE IMAGEN — ${periodoGeneral.toUpperCase()}`, 40, 38);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.setTextColor(17, 24, 39);
+        doc.text(title, 40, 36);
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.setTextColor(75, 85, 99);
-      doc.text(
-        `Puma Energy · Período: ${periodoGeneral} · Estaciones: ${lastBatchResult.ranking.length} (Con Tienda: ${conTienda.length} | Sin Tienda: ${sinTienda.length})`,
-        40,
-        54
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(75, 85, 99);
+        doc.text(subtitle, 40, 51);
+      }
+
+      drawHeader(
+        `INFORME CONSOLIDADO DE AUDITORÍA — ${periodoGeneral.toUpperCase()}`,
+        `Puma Energy · Estaciones: ${lastBatchResult.ranking.length} (Con Tienda: ${conTienda.length} | Sin Tienda: ${sinTienda.length})`
       );
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
+      doc.setFontSize(10.5);
       doc.setTextColor(22, 101, 52);
-      doc.text(`Ranking — Estaciones con Tienda (${conTienda.length})`, 40, 76);
+      doc.text(`Estaciones con Tienda (${conTienda.length})`, 40, 72);
 
       doc.autoTable({
-        startY: 84,
-        head: [["#", "Estación", "TM", "Puntaje", "%", "Obs.", "Observaciones"]],
+        startY: 80,
+        head: [["#", "Estación", "Tienda", "TM", "Puntaje", "%", "Obs.", "Comentarios del Auditor"]],
         body: conTienda.length
           ? conTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
+              r.tiendaTexto,
               r.tm || "—",
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
               r.totalObservaciones,
               r.observacionesResumen || "—"
             ])
-          : [["—", "Sin estaciones con tienda", "—", "—", "—", "—", "—"]],
-        styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
-        columnStyles: { 6: { cellWidth: 175 } },
+          : [["—", "Sin estaciones con tienda", "—", "—", "—", "—", "—", "—"]],
+        styles: { fontSize: 7.4, cellPadding: 3.5, textColor: [17, 24, 39], overflow: "linebreak" },
+        columnStyles: {
+          0: { cellWidth: 28 },
+          1: { cellWidth: 88 },
+          2: { cellWidth: 36, halign: "center" },
+          3: { cellWidth: 52 },
+          4: { cellWidth: 46, halign: "center" },
+          5: { cellWidth: 42, halign: "right" },
+          6: { cellWidth: 30, halign: "center" },
+          7: { cellWidth: 193 }
+        },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [240, 253, 244] }
       });
 
-      const afterConTiendaY = (doc.lastAutoTable?.finalY || 120) + 20;
+      const afterConTiendaY = (doc.lastAutoTable?.finalY || 120) + 18;
+      if (afterConTiendaY > 710) {
+        doc.addPage();
+      }
+      const sinTiendaStartY = afterConTiendaY > 710 ? 42 : afterConTiendaY;
+
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
+      doc.setFontSize(10.5);
       doc.setTextColor(17, 24, 39);
-      doc.text(`Ranking — Estaciones sin Tienda (${sinTienda.length})`, 40, afterConTiendaY);
+      doc.text(`Estaciones sin Tienda (${sinTienda.length})`, 40, sinTiendaStartY);
 
       doc.autoTable({
-        startY: afterConTiendaY + 8,
-        head: [["#", "Estación", "TM", "Puntaje", "%", "Obs.", "Observaciones"]],
+        startY: sinTiendaStartY + 8,
+        head: [["#", "Estación", "Tienda", "TM", "Puntaje", "%", "Obs.", "Comentarios del Auditor"]],
         body: sinTienda.length
           ? sinTienda.map((r, idx) => [
               `#${idx + 1}`,
               r.estacion,
+              r.tiendaTexto,
               r.tm || "—",
               r.puntajeTotalTexto,
               `${r.porcentajeTotal.toFixed(2)}%`,
               r.totalObservaciones,
               r.observacionesResumen || "—"
             ])
-          : [["—", "Sin estaciones sin tienda", "—", "—", "—", "—", "—"]],
-        styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
-        columnStyles: { 6: { cellWidth: 175 } },
+          : [["—", "Sin estaciones sin tienda", "—", "—", "—", "—", "—", "—"]],
+        styles: { fontSize: 7.4, cellPadding: 3.5, textColor: [17, 24, 39], overflow: "linebreak" },
+        columnStyles: {
+          0: { cellWidth: 28 },
+          1: { cellWidth: 88 },
+          2: { cellWidth: 36, halign: "center" },
+          3: { cellWidth: 52 },
+          4: { cellWidth: 46, halign: "center" },
+          5: { cellWidth: 42, halign: "right" },
+          6: { cellWidth: 30, halign: "center" },
+          7: { cellWidth: 193 }
+        },
         headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: "bold" },
         alternateRowStyles: { fillColor: [248, 250, 252] }
       });
 
+      doc.addPage();
+      drawHeader(
+        "DETALLE DE COMENTARIOS POR CATEGORÍA",
+        `Puma Energy · Período: ${periodoGeneral}`
+      );
+
+      const obsDetailRows = [];
+      for (const r of lastBatchResult.ranking) {
+        for (const c of r.categorias) {
+          if (c.comentarios) {
+            obsDetailRows.push([r.estacion, r.tiendaTexto, r.tm || "—", c.categoria, c.puntaje, c.comentarios]);
+          }
+        }
+      }
+
+      doc.autoTable({
+        startY: 66,
+        head: [["Estación", "Tienda", "TM", "Categoría", "Puntaje", "Comentario"]],
+        body: obsDetailRows.length
+          ? obsDetailRows
+          : [["—", "—", "—", "—", "—", "Sin comentarios registrados"]],
+        styles: { fontSize: 7.6, cellPadding: 4, textColor: [17, 24, 39], overflow: "linebreak" },
+        columnStyles: {
+          0: { cellWidth: 92 },
+          1: { cellWidth: 38, halign: "center" },
+          2: { cellWidth: 54 },
+          3: { cellWidth: 105 },
+          4: { cellWidth: 46, halign: "center" },
+          5: { cellWidth: 162 }
+        },
+        headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [254, 242, 242] }
+      });
+
+      const pageCount = doc.getNumberOfPages();
+      for (let p = 1; p <= pageCount; p++) {
+        doc.setPage(p);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(107, 114, 128);
+        doc.text(`Página ${p} de ${pageCount}`, 555, 825, { align: "right" });
+      }
+
       doc.save("informe_auditorias_puma_energy.pdf");
     }
 
-    pdfInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    cancelBtn.addEventListener("click", () => {
+      cancelRequested = true;
+      cancelBtn.disabled = true;
+      statusText.textContent = "Cancelando lote en curso...";
+    });
+
+    searchInput.addEventListener("input", () => {
+      if (!lastBatchResult) return;
+      detailPage = 1;
+      renderResults(lastBatchResult);
+    });
+
+    pdfInput.addEventListener("change", (e) => {
+      handleFiles(e.target.files);
+      e.target.value = "";
+    });
 
     dropZone.addEventListener("dragover", (e) => {
       e.preventDefault();
